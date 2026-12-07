@@ -1266,7 +1266,10 @@ tr.detail-row > td { background: var(--card-alt); padding: 10px 14px 14px; }
 }
 .cmp-view-btn.is-on .cmp-view-n { background: var(--night); color: #fff; }
 .cmp-check-help { margin: 0 0 8px; }
-.filter-more { font-weight: 600; }
+/* Group headings in dropdowns: browsers default to bold italic, and Exo has no
+   italic bundled, so the slant was faked (JB 07.12.26: disliked). */
+optgroup { font-style: normal; font-weight: 600; color: var(--text-light); }
+optgroup option { font-weight: 400; color: var(--text); }
 .filter-clear-all {
   border: 0; background: none; padding: 6px 4px; font: inherit; font-size: 0.8rem;
   font-weight: 600; color: var(--night); text-decoration: underline; cursor: pointer;

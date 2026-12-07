@@ -386,7 +386,9 @@ Layout/UX only, no record-format change.
   (`lib/checks.ts`: steps not complete, not uploaded, "doesn't know"
   answers, loss on cocoa, unusual yield / price / cost per kg = over 3x or
   under 1/3 of the median of ≥ 5 households with the same units;
-  placeholder limits until the validation proposal). "All households"
+  placeholder limits until the validation proposal). Only the value checks
+  and "doesn't know" put a household on the list; "steps not complete" and
+  "not uploaded" show as chips only (JB). "All households"
   beside it. Core columns by default, the rest behind "More columns"; coop,
   area unit and programme behind "More filters"; "Clear all"; currency
   shown in the amount box when one currency is in view; value list grouped

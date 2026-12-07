@@ -10,6 +10,11 @@ import type { CompareSummary } from "./compare";
 import { recordProgress } from "./recordProgress";
 import { syncConfigured, syncStatus } from "./sync";
 
+/** Reasons about how the record was captured: shown as chips, but they don't
+ *  put a household on the Needs checking list (JB 07.12.26: with real data
+ *  almost every household was listed for "Steps not complete"). */
+export const PROCESS_REASONS: ReadonlySet<CheckReason> = new Set<CheckReason>(["incomplete", "not_uploaded"]);
+
 export type CheckReason = "incomplete" | "not_uploaded" | "unknowns" | "loss" | "yield" | "price" | "cost";
 
 /** Far from the middle of comparable households: above 3x or below a third

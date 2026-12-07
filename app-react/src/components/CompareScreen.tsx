@@ -7,7 +7,7 @@ import { t, type Lang } from "../lib/i18n";
 import { compareSummary, type CompareSummary } from "../lib/compare";
 import { fmt } from "../lib/format";
 import { CompareDistribution, MONEY } from "./CompareDistribution";
-import { checkReasons, usePendingUploads, type CheckReason } from "../lib/checks";
+import { checkReasons, usePendingUploads, PROCESS_REASONS, type CheckReason } from "../lib/checks";
 import { useMediaQuery } from "../lib/useMediaQuery";
 import { PHONE_QUERY, SIDE_PANEL_QUERY } from "../lib/layout";
 
@@ -398,7 +398,7 @@ export function CompareScreen() {
       (!effective.season || s.season === effective.season) &&
       valueFilters.every((vf) => passesValueFilter(s, vf))
   );
-  const toCheck = filtered.filter((s) => reasons.get(s.id)?.length);
+  const toCheck = filtered.filter((s) => (reasons.get(s.id) ?? []).some((r) => !PROCESS_REASONS.has(r)));
   const list = view === "check" ? toCheck : filtered;
 
   const setFilter = (key: keyof Filters, value: string) => setFilters((f) => ({ ...f, [key]: value }));

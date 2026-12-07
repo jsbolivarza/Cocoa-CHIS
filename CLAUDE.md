@@ -386,7 +386,14 @@ Layout/UX only, no record-format change.
   (`lib/checks.ts`: steps not complete, not uploaded, "doesn't know"
   answers, loss on cocoa, unusual yield / price / cost per kg = over 3x or
   under 1/3 of the median of ≥ 5 households with the same units;
-  placeholder limits until the validation proposal). Only the value checks
+  placeholder limits until the validation proposal; plus, from the LIRP
+  analysis notebook: no cocoa area (Profile marked complete), no cocoa sold
+  (Revenues marked complete), a month sold below the government farmgate
+  price (`lib/officialPrices.ts`: CDI 2025/2026 only, XOF per kg; Ghana
+  prices still to be added by JB), loss on the whole farm (Revenues
+  complete), labour days that don't add up (cocoa days > all days, family
+  days > working members x 31 in a month, family days without working
+  members or the reverse)). Only the value checks
   and "doesn't know" put a household on the list; "steps not complete" and
   "not uploaded" show as chips only (JB). "All households"
   beside it. Core columns by default, the rest behind "More columns"; coop,

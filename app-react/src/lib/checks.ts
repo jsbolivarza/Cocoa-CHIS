@@ -9,13 +9,58 @@ import type { HouseholdRecord } from "./dataModel";
 import type { CompareSummary } from "./compare";
 import { recordProgress } from "./recordProgress";
 import { syncConfigured, syncStatus } from "./sync";
+import { calcProfile, num } from "./calc";
+import { isKg, officialPrice } from "./officialPrices";
 
 /** Reasons about how the record was captured: shown as chips, but they don't
  *  put a household on the Needs checking list (JB 07.12.26: with real data
  *  almost every household was listed for "Steps not complete"). */
 export const PROCESS_REASONS: ReadonlySet<CheckReason> = new Set<CheckReason>(["incomplete", "not_uploaded"]);
 
-export type CheckReason = "incomplete" | "not_uploaded" | "unknowns" | "loss" | "yield" | "price" | "cost";
+export type CheckReason =
+  | "incomplete" | "not_uploaded" | "unknowns"
+  | "no_area" | "no_sales" | "below_official" | "farm_loss" | "loss" | "labour"
+  | "yield" | "price" | "cost";
+
+/** Most days one person can work in a month. */
+const DAYS_IN_MONTH = 31;
+
+/** Rules from the LIRP analysis notebook (07.12.26), exact so they raise no
+ *  false alarms. "Missing" and "farm loss" wait until the step they depend on
+ *  is marked complete, so a household still being captured isn't flagged. */
+function recordChecks(rec: HouseholdRecord, s: CompareSummary): CheckReason[] {
+  const r: CheckReason[] = [];
+  const done = rec.meta.completedSteps ?? [];
+  const profileDone = done.includes("profile");
+  const revenuesDone = done.includes("revenues");
+  if (profileDone && !(s.cocoaArea > 0)) r.push("no_area");
+  if (revenuesDone && !(s.cocoaVolume > 0)) r.push("no_sales");
+  if (isKg(rec.meta.volumeUnit)) {
+    const below = (rec.revenues.cocoaSales ?? []).some((m) => {
+      const ref = officialPrice(rec.meta.currencyUnit, rec.meta.season, m.month);
+      const p = num(m.price);
+      return ref != null && num(m.volume) > 0 && p > 0 && p < ref;
+    });
+    if (below) r.push("below_official");
+  }
+  if (revenuesDone && isFinite(s.netFarm) && s.netFarm < 0) r.push("farm_loss");
+  // Labour: cocoa days within all days, family days within what the working
+  // members can do, and family days only when someone works on the farm.
+  const workers = calcProfile(rec.profile).workingCount;
+  const rows = rec.labour ?? [];
+  const familyDays = rows.reduce((t, m) => t + num(m.hhDays), 0);
+  const labourOdd =
+    rows.some(
+      (m) =>
+        num(m.hhDaysCocoa) > num(m.hhDays) ||
+        num(m.hiredDaysCocoa) > num(m.hiredDays) ||
+        (workers > 0 && num(m.hhDays) > workers * DAYS_IN_MONTH)
+    ) ||
+    (profileDone && workers === 0 && familyDays > 0) ||
+    (done.includes("labour") && workers > 0 && familyDays === 0);
+  if (labourOdd) r.push("labour");
+  return r;
+}
 
 /** Far from the middle of comparable households: above 3x or below a third
  *  of the median, among at least 5 households with the same units. */
@@ -63,6 +108,7 @@ export function checkReasons(
     }
     if (pending?.has(s.id)) r.push("not_uploaded");
     if (isFinite(s.netCocoa) && s.netCocoa < 0) r.push("loss");
+    if (rec) r.push(...recordChecks(rec, s));
     if (oddYield(s)) r.push("yield");
     if (oddPrice(s)) r.push("price");
     if (oddCost(s)) r.push("cost");

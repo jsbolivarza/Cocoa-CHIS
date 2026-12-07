@@ -15,7 +15,7 @@
    for exporting everything at once. That menu acts on the card's
    represented (most recent) season; older seasons are reached via their tag. */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAppStore } from "../store/appStore";
 import { summarizeRecords, normalizeSearch, recordMatchesSearch, exportJson, exportCsv, type RecordSummary } from "../lib/storage";
 import { recordProgress, formatUpdatedAt } from "../lib/recordProgress";
@@ -23,6 +23,13 @@ import { t } from "../lib/i18n";
 import { useMediaQuery } from "../lib/useMediaQuery";
 import { WIDE_QUERY } from "../lib/layout";
 import { ListHeader } from "./ListShell";
+import { usePendingUploads } from "../lib/checks";
+
+/* Status and season filters (07.12.26, critique 3): at ~100 farmers a coach
+   coming back after weeks offline asks "who isn't finished?" and "what hasn't
+   reached the server?". Kept for the session, like Compare's filters. */
+type StatusFilter = "all" | "incomplete" | "not_uploaded";
+const keptFilter: { status: StatusFilter; season: string } = { status: "all", season: "" };
 
 /** The "⋮" actions, shared by the phone cards and the tablet rows. */
 function RecordMenu({ id, onClose, onStartNewSeason, onDelete }: {
@@ -63,6 +70,13 @@ export function RecordsScreen() {
   const recordSearch = useAppStore((s) => s.recordSearch);
   const setRecordSearch = useAppStore((s) => s.setRecordSearch);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [status, setStatus] = useState<StatusFilter>(keptFilter.status);
+  const [seasonFilter, setSeasonFilter] = useState<string>(keptFilter.season);
+  useEffect(() => {
+    keptFilter.status = status;
+    keptFilter.season = seasonFilter;
+  }, [status, seasonFilter]);
+  const pending = usePendingUploads(records);
   const wide = useMediaQuery(WIDE_QUERY);
 
   // summarizeRecords() sorts newest-updated-first overall, so grouping by
@@ -82,9 +96,66 @@ export function RecordsScreen() {
   const needle = normalizeSearch(recordSearch);
   // A farmer's whole group shows if ANY of their seasons match — searching
   // finds the household, not one specific season.
+  const seasonOptions = [...new Set(all.map((r) => r.season).filter(Boolean))].sort().reverse();
+  const effStatus: StatusFilter = status === "not_uploaded" && !pending ? "all" : status;
+  const effSeason = seasonOptions.includes(seasonFilter) ? seasonFilter : "";
+  const isIncomplete = (id: string) => {
+    const p = recordProgress(records[id]);
+    return p.done < p.total;
+  };
+  const statusOk = (r: RecordSummary) =>
+    (!effSeason || r.season === effSeason) &&
+    (effStatus === "all" || (effStatus === "incomplete" ? isIncomplete(r.id) : !!pending?.has(r.id)));
   const groups = farmerOrder
     .map((fid) => farmerSeasons.get(fid)!)
-    .filter((seasons) => seasons.some((r) => recordMatchesSearch(r, needle)));
+    .filter((seasons) => seasons.some((r) => recordMatchesSearch(r, needle)) && seasons.some(statusOk));
+  const filterOn = effStatus !== "all" || !!effSeason;
+  const clearFilters = () => {
+    setStatus("all");
+    setSeasonFilter("");
+  };
+  const statusCount = (st: StatusFilter) =>
+    st === "all" ? farmerOrder.length
+    : farmerOrder.filter((fid) => farmerSeasons.get(fid)!.some((r) => (st === "incomplete" ? isIncomplete(r.id) : !!pending?.has(r.id)))).length;
+  const filters = all.length > 0 && (
+    <div className="rec-filters">
+      <div className="cmp-view" role="group" aria-label={t("nav_records", lang)}>
+        {(["all", "incomplete", ...(pending ? ["not_uploaded"] : [])] as StatusFilter[]).map((st) => (
+          <button key={st} type="button" className={`cmp-view-btn${effStatus === st ? " is-on" : ""}`} aria-pressed={effStatus === st} onClick={() => setStatus(st)}>
+            {t(`rec_filter_${st}`, lang)} <span className="cmp-view-n">{statusCount(st)}</span>
+          </button>
+        ))}
+      </div>
+      {seasonOptions.length > 1 && (
+        <label className={`filter-chip${effSeason ? " is-on" : ""}`}>
+          <span className="filter-chip-label">{effSeason || t("filter_season", lang)}</span>
+          <span className="filter-chip-caret" aria-hidden="true">&#9662;</span>
+          <select aria-label={t("filter_season", lang)} value={effSeason} onChange={(e) => setSeasonFilter(e.target.value)}>
+            <option value="">{t("filter_all", lang)}</option>
+            {seasonOptions.map((o) => (
+              <option key={o} value={o}>{o}</option>
+            ))}
+          </select>
+        </label>
+      )}
+    </div>
+  );
+  const upMark = (id: string) => (pending?.has(id) ? <span className="up-mark"> · {t("rec_not_uploaded_mark", lang)}</span> : null);
+  const noMatch = (
+    <>
+      {filterOn && !needle ? t("rec_filter_none", lang) : t("search_no_match", lang)}{" "}
+      <button
+        type="button"
+        className="ls-link"
+        onClick={() => {
+          setRecordSearch("");
+          clearFilters();
+        }}
+      >
+        {t("search_clear_link", lang)}
+      </button>
+    </>
+  );
 
   const handleDelete = (id: string) => {
     askConfirm(t("confirm_delete_record", lang), () => deleteRecordById(id));
@@ -129,6 +200,7 @@ export function RecordsScreen() {
           </button>
         </ListHeader>
         <div className="ls-content">
+          {filters}
           {!all.length ? (
             <div className="ls-empty">
               <h2>{t("records_empty_title", lang)}</h2>
@@ -136,12 +208,7 @@ export function RecordsScreen() {
             </div>
           ) : !groups.length ? (
             <div className="ls-empty">
-              <p>
-                {t("search_no_match", lang)}{" "}
-                <button type="button" className="ls-link" onClick={() => setRecordSearch("")}>
-                  {t("search_clear_link", lang)}
-                </button>
-              </p>
+              <p>{noMatch}</p>
             </div>
           ) : (
             <div className="ls-table" role="table">
@@ -196,6 +263,7 @@ export function RecordsScreen() {
                             }}
                           >
                             {(season.season || t("season_not_set", lang)) + " · " + label}
+                            {upMark(season.id)}
                           </button>
                         );
                       })}
@@ -234,12 +302,8 @@ export function RecordsScreen() {
       <div className="panel">
         <h2 className="panel-heading">{t("records_heading", lang)}</h2>
         <p className="section-help">{t("records_help", lang)}</p>
-        <div className="empty-state">
-          {t("search_no_match", lang)}{" "}
-          <a href="#" onClick={(e) => { e.preventDefault(); setRecordSearch(""); }}>
-            {t("search_clear_link", lang)}
-          </a>
-        </div>
+        {filters}
+        <div className="empty-state">{noMatch}</div>
       </div>
     );
   }
@@ -268,6 +332,7 @@ export function RecordsScreen() {
         </svg>
         {t("btn_new_record", lang)}
       </button>
+      {filters}
       <p className="ph-count">
         {needle
           ? `${groups.length} ${t("search_showing", lang)} ${farmerOrder.length} ${t("ls_households", lang)}`
@@ -330,6 +395,7 @@ export function RecordsScreen() {
                     }}
                   >
                     {(season.season || t("season_not_set", lang)) + " · " + label}
+                    {upMark(season.id)}
                   </button>
                 );
               })}

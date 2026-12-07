@@ -149,6 +149,7 @@ export const STR: Record<string, StrEntry> = {
   cmp_more_cols: { en: "More columns", fr: "Plus de colonnes", es: "Más columnas" },
   cmp_fewer_cols: { en: "Fewer columns", fr: "Moins de colonnes", es: "Menos columnas" },
   filter_more: { en: "More filters", fr: "Plus de filtres", es: "Más filtros" },
+  filter_fewer: { en: "Fewer filters", fr: "Moins de filtres", es: "Menos filtros" },
   filter_clear_all: { en: "Clear all", fr: "Tout effacer", es: "Borrar todo" },
   vf_group_cocoa: { en: "Cocoa", fr: "Cacao", es: "Cacao" },
   vf_group_farm: { en: "Farm and household", fr: "Exploitation et ménage", es: "Finca y hogar" },

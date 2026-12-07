@@ -439,7 +439,7 @@ export function CompareScreen() {
       )}
       {!extraOn && (
         <button type="button" className="filter-chip filter-more" aria-expanded={showExtra} onClick={() => setMoreFilters(!moreFilters)}>
-          {t("filter_more", lang)}
+          {t(showExtra ? "filter_fewer" : "filter_more", lang)}
           <span className="filter-chip-caret" aria-hidden="true">
             {showExtra ? "▴" : "▾"}
           </span>

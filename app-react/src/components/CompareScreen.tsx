@@ -6,7 +6,8 @@ import { useAppStore } from "../store/appStore";
 import { t, type Lang } from "../lib/i18n";
 import { compareSummary, type CompareSummary } from "../lib/compare";
 import { fmt } from "../lib/format";
-import { CompareDistribution } from "./CompareDistribution";
+import { CompareDistribution, MONEY } from "./CompareDistribution";
+import { checkReasons, usePendingUploads, type CheckReason } from "../lib/checks";
 import { useMediaQuery } from "../lib/useMediaQuery";
 import { PHONE_QUERY, SIDE_PANEL_QUERY } from "../lib/layout";
 
@@ -23,27 +24,42 @@ const EMPTY_FILTERS: Filters = { coop: "", programme: "", areaUnit: "", currency
    sort highest first on the first click, text A to Z; a second click on the
    same column reverses it. Blanks always go last. */
 type SortValue = string | number | null | undefined;
-const COLUMNS: { key: string; text?: boolean; value: (s: CompareSummary) => SortValue }[] = [
-  { key: "cmp_producer", text: true, value: (s) => s.producer },
+/* core: shown by default (coach's data-quality view, 07.12.26); the rest
+   appear with "More columns". group: heading in the value-filter list.
+   pct: shown with "%". plainAvg: averaged even across mixed units. */
+interface Column {
+  key: string;
+  text?: boolean;
+  core?: boolean;
+  group?: "vf_group_cocoa" | "vf_group_farm" | "vf_group_labour";
+  pct?: boolean;
+  neg?: boolean;
+  plainAvg?: boolean;
+  value: (s: CompareSummary) => SortValue;
+}
+const COLUMNS: Column[] = [
+  { key: "cmp_producer", text: true, core: true, value: (s) => s.producer },
   { key: "cmp_coop", text: true, value: (s) => s.coop },
-  { key: "col_season", text: true, value: (s) => s.season },
+  { key: "col_season", text: true, core: true, value: (s) => s.season },
   { key: "cmp_units", text: true, value: (s) => (s.currency || s.areaUnit ? `${s.currency} / ${s.areaUnit}` : "") },
-  { key: "cmp_cocoa_area", value: (s) => s.cocoaArea },
-  { key: "cmp_yield", value: (s) => s.yieldPerArea },
-  { key: "cmp_cocoa_volume", value: (s) => s.cocoaVolume },
-  { key: "cmp_cost_per_kg", value: (s) => s.costPerKg },
-  { key: "cmp_cocoa_cost", value: (s) => s.cocoaCost },
-  { key: "cmp_price_per_kg", value: (s) => s.pricePerKg },
-  { key: "cmp_margin_per_kg", value: (s) => s.marginPerKg },
-  { key: "cmp_net_cocoa", value: (s) => s.netCocoa },
-  { key: "cmp_net_farm", value: (s) => s.netFarm },
-  { key: "cmp_cocoa_income_share", value: (s) => s.cocoaIncomeShare },
-  { key: "cmp_expenditure", value: (s) => s.expenditure },
-  { key: "cmp_gap", value: (s) => s.gap },
-  { key: "cmp_per_person", value: (s) => s.perPerson },
-  { key: "cmp_labour_days", value: (s) => s.labourDays },
-  { key: "cmp_labour_share", value: (s) => s.labourShare },
+  { key: "cmp_cocoa_area", core: true, group: "vf_group_cocoa", value: (s) => s.cocoaArea },
+  { key: "cmp_yield", core: true, group: "vf_group_cocoa", value: (s) => s.yieldPerArea },
+  { key: "cmp_cocoa_volume", core: true, group: "vf_group_cocoa", plainAvg: true, value: (s) => s.cocoaVolume },
+  { key: "cmp_cost_per_kg", core: true, group: "vf_group_cocoa", value: (s) => s.costPerKg },
+  { key: "cmp_cocoa_cost", group: "vf_group_cocoa", value: (s) => s.cocoaCost },
+  { key: "cmp_price_per_kg", core: true, group: "vf_group_cocoa", value: (s) => s.pricePerKg },
+  { key: "cmp_margin_per_kg", group: "vf_group_cocoa", neg: true, value: (s) => s.marginPerKg },
+  { key: "cmp_net_cocoa", core: true, group: "vf_group_cocoa", neg: true, value: (s) => s.netCocoa },
+  { key: "cmp_net_farm", core: true, group: "vf_group_farm", neg: true, value: (s) => s.netFarm },
+  { key: "cmp_cocoa_income_share", group: "vf_group_farm", pct: true, value: (s) => s.cocoaIncomeShare },
+  { key: "cmp_expenditure", group: "vf_group_farm", value: (s) => s.expenditure },
+  { key: "cmp_gap", group: "vf_group_farm", neg: true, value: (s) => s.gap },
+  { key: "cmp_per_person", group: "vf_group_farm", neg: true, value: (s) => s.perPerson },
+  { key: "cmp_labour_days", group: "vf_group_labour", plainAvg: true, value: (s) => s.labourDays },
+  { key: "cmp_labour_share", group: "vf_group_labour", pct: true, value: (s) => s.labourShare },
 ];
+const CHECK_KEY = "cmp_check_col";
+const VF_GROUPS = ["vf_group_cocoa", "vf_group_farm", "vf_group_labour"] as const;
 
 /* Value filter: one number column against a condition, e.g. net cocoa income
    below 0 (a loss) or below the LIRP income share. Households with no value
@@ -104,8 +120,25 @@ function parseAmount(raw: string): number {
   return s === "" ? NaN : Number(s);
 }
 
-function ValueFilterControl({ lang, value, onChange }: { lang: Lang; value: ValueFilter | null; onChange: (v: ValueFilter | null) => void }) {
-  const numberCols = COLUMNS.filter((c) => !c.text);
+function ColumnOptions({ lang }: { lang: Lang }) {
+  return (
+    <>
+      {VF_GROUPS.map((g) => (
+        <optgroup key={g} label={t(g, lang)}>
+          {COLUMNS.filter((c) => c.group === g).map((c) => (
+            <option key={c.key} value={c.key}>
+              {t(c.key, lang)}
+            </option>
+          ))}
+        </optgroup>
+      ))}
+    </>
+  );
+}
+
+function ValueFilterControl({ lang, value, onChange, currency }: { lang: Lang; value: ValueFilter | null; onChange: (v: ValueFilter | null) => void; currency?: string }) {
+  // The amount's currency, when every household in view uses the same one
+  const unit = value && currency && MONEY.has(value.key) ? currency : "";
   if (!value) {
     return (
       <label className="filter-chip">
@@ -115,11 +148,7 @@ function ValueFilterControl({ lang, value, onChange }: { lang: Lang; value: Valu
         </span>
         <select aria-label={t("filter_value", lang)} value="" onChange={(e) => e.target.value && onChange({ key: e.target.value, op: "below", amount: "" })}>
           <option value="">{t("filter_value", lang)}</option>
-          {numberCols.map((c) => (
-            <option key={c.key} value={c.key}>
-              {t(c.key, lang)}
-            </option>
-          ))}
+          <ColumnOptions lang={lang} />
         </select>
       </label>
     );
@@ -128,11 +157,7 @@ function ValueFilterControl({ lang, value, onChange }: { lang: Lang; value: Valu
   return (
     <span className="value-filter" role="group" aria-label={t("filter_value", lang)}>
       <select className="vf-col" aria-label={t("filter_value", lang)} value={value.key} onChange={(e) => onChange({ ...value, key: e.target.value })}>
-        {numberCols.map((c) => (
-          <option key={c.key} value={c.key}>
-            {t(c.key, lang)}
-          </option>
-        ))}
+        <ColumnOptions lang={lang} />
       </select>
       <select className="vf-op" aria-label={t("vf_condition", lang)} value={value.op} onChange={(e) => onChange({ ...value, op: e.target.value as ValueOp })}>
         {VALUE_OPS.map((o) => (
@@ -166,6 +191,7 @@ function ValueFilterControl({ lang, value, onChange }: { lang: Lang; value: Valu
           />
         </>
       )}
+      {unit && <span className="vf-unit">{unit}</span>}
       <button type="button" className="vf-clear" aria-label={t("vf_clear", lang)} onClick={() => onChange(null)}>
         &times;
       </button>
@@ -182,8 +208,9 @@ function isBlank(v: SortValue): boolean {
   return v == null || v === "" || (typeof v === "number" && !isFinite(v));
 }
 
-function sortList(list: CompareSummary[], sort: SortState | null): CompareSummary[] {
-  const col = sort && COLUMNS.find((c) => c.key === sort.key);
+function sortList(list: CompareSummary[], sort: SortState | null, reasons: Map<string, CheckReason[]>): CompareSummary[] {
+  const col: Pick<Column, "text" | "value"> | null | undefined =
+    sort && (sort.key === CHECK_KEY ? { value: (s) => reasons.get(s.id)?.length || null } : COLUMNS.find((c) => c.key === sort.key));
   if (!sort || !col) return list;
   return [...list].sort((a, b) => {
     const va = col.value(a), vb = col.value(b);
@@ -261,7 +288,10 @@ function FilterChip({
 
 /* Filters and sorting survive opening a household from the table and
    coming back (the screen unmounts in between); kept for this session only. */
-const kept: { filters: Filters; sort: SortState | null; valueFilters: ValueFilter[]; distKey: string; distOpen: boolean } = {
+const kept: { filters: Filters; sort: SortState | null; valueFilters: ValueFilter[]; distKey: string; distOpen: boolean; view: "check" | "all"; moreCols: boolean; moreFilters: boolean } = {
+  view: "check", // coach's data-quality view first (JB 07.12.26)
+  moreCols: false,
+  moreFilters: false,
   filters: EMPTY_FILTERS,
   sort: null,
   valueFilters: [],
@@ -280,17 +310,17 @@ export function CompareScreen() {
   const [valueFilters, setValueFilters] = useState<ValueFilter[]>(kept.valueFilters);
   const [distKey, setDistKey] = useState<string>(kept.distKey);
   const [distOpen, setDistOpen] = useState<boolean>(kept.distOpen);
+  const [view, setView] = useState<"check" | "all">(kept.view);
+  const [moreCols, setMoreCols] = useState<boolean>(kept.moreCols);
+  const [moreFilters, setMoreFilters] = useState<boolean>(kept.moreFilters);
+  const pending = usePendingUploads(records);
   const isPhone = useMediaQuery(PHONE_QUERY);
   // Landscape iPad and laptop: chart in a side panel beside the table (JB);
   // upright iPad: collapsible strip above it (too narrow for both side by side).
   const hasSide = useMediaQuery(SIDE_PANEL_QUERY);
   useEffect(() => {
-    kept.filters = filters;
-    kept.sort = sort;
-    kept.valueFilters = valueFilters;
-    kept.distKey = distKey;
-    kept.distOpen = distOpen;
-  }, [filters, sort, valueFilters, distKey, distOpen]);
+    Object.assign(kept, { filters, sort, valueFilters, distKey, distOpen, view, moreCols, moreFilters });
+  }, [filters, sort, valueFilters, distKey, distOpen, view, moreCols, moreFilters]);
   // A tapped band replaces an earlier band (or range) on the same value,
   // so tapping another band moves the selection instead of narrowing to none.
   const pickBand = (key: string, lo: number | null, hi: number | null) =>
@@ -304,34 +334,39 @@ export function CompareScreen() {
   // The table scrolls inside its own box. Its height is fitted to the space
   // left below its top edge, so the box's sideways scrollbar is on screen
   // without scrolling the page (and above the floating menu bar of the
-  // grouped look). Re-measured after every render and on resize.
+  // grouped look). Re-measured after every render; one resize listener.
   // With the distribution side panel (landscape iPad, laptop), table box and
   // panel get the same fixed height, so they start and end on one line (JB);
   // a short filtered table keeps the height, a long chart scrolls inside.
   const wrapRef = useRef<HTMLDivElement>(null);
   const sideRef = useRef<HTMLElement>(null);
+  const fit = () => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const top = el.getBoundingClientRect().top + window.scrollY;
+    const reserve = document.body.classList.contains("theme-grouped") ? 112 : 32;
+    const h = `${Math.max(280, window.innerHeight - top - reserve)}px`;
+    el.style.maxHeight = h;
+    const side = sideRef.current;
+    el.style.height = side ? h : "";
+    if (side) side.style.height = h;
+  };
+  const fitRef = useRef(fit);
   useLayoutEffect(() => {
-    const fit = () => {
-      const el = wrapRef.current;
-      if (!el) return;
-      const top = el.getBoundingClientRect().top + window.scrollY;
-      const reserve = document.body.classList.contains("theme-grouped") ? 112 : 32;
-      const h = `${Math.max(280, window.innerHeight - top - reserve)}px`;
-      el.style.maxHeight = h;
-      const side = sideRef.current;
-      el.style.height = side ? h : "";
-      if (side) side.style.height = h;
-    };
+    fitRef.current = fit;
     fit();
-    window.addEventListener("resize", fit);
-    return () => window.removeEventListener("resize", fit);
   });
+  useEffect(() => {
+    const onResize = () => fitRef.current();
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   const all = Object.values(records);
   if (all.length < 2) {
     return (
       <div className="panel">
-        <h3>{t("compare_heading", lang)}</h3>
+        <h2 className="panel-heading">{t("compare_heading", lang)}</h2>
         <p className="section-help">{t("compare_help", lang)}</p>
         <div className="empty-state">{t("compare_need_more", lang)}</div>
       </div>
@@ -339,6 +374,7 @@ export function CompareScreen() {
   }
 
   const summaries = all.map(compareSummary);
+  const reasons = checkReasons(summaries, records, pending);
   const opts = {
     coop: uniqSorted(summaries, "coop"),
     programme: uniqSorted(summaries, "programme"),
@@ -353,7 +389,7 @@ export function CompareScreen() {
     if (effective[k] && !opts[k].includes(effective[k])) effective[k] = "";
   });
 
-  const list = summaries.filter(
+  const filtered = summaries.filter(
     (s) =>
       (!effective.coop || s.coop.trim() === effective.coop) &&
       (!effective.programme || s.programme.trim() === effective.programme) &&
@@ -362,34 +398,93 @@ export function CompareScreen() {
       (!effective.season || s.season === effective.season) &&
       valueFilters.every((vf) => passesValueFilter(s, vf))
   );
+  const toCheck = filtered.filter((s) => reasons.get(s.id)?.length);
+  const list = view === "check" ? toCheck : filtered;
 
   const setFilter = (key: keyof Filters, value: string) => setFilters((f) => ({ ...f, [key]: value }));
   const clearFilter = (key: keyof Filters) => setFilters((f) => ({ ...f, [key]: "" }));
+  const anyFilter = Object.values(effective).some(Boolean) || valueFilters.length > 0;
+  const clearAll = () => {
+    setFilters(EMPTY_FILTERS);
+    setValueFilters([]);
+  };
+  // Coop, area unit and programme sit behind "More filters"; one that is on
+  // stays visible so nothing filters the table out of sight.
+  const extraOn = !!(effective.coop || effective.areaUnit || effective.programme);
+  const showExtra = moreFilters || extraOn;
+  const currencies = new Set(list.map((s) => s.currency).filter(Boolean));
+  const oneCurrency = currencies.size === 1 ? [...currencies][0] : "";
+
+  const viewSwitch = (
+    <div className="cmp-view" role="group" aria-label={t("compare_heading", lang)}>
+      <button type="button" className={`cmp-view-btn${view === "check" ? " is-on" : ""}`} aria-pressed={view === "check"} onClick={() => setView("check")}>
+        {t("cmp_view_check", lang)} <span className="cmp-view-n">{toCheck.length}</span>
+      </button>
+      <button type="button" className={`cmp-view-btn${view === "all" ? " is-on" : ""}`} aria-pressed={view === "all"} onClick={() => setView("all")}>
+        {t("cmp_view_all", lang)} <span className="cmp-view-n">{filtered.length}</span>
+      </button>
+    </div>
+  );
 
   const filterBar = (
     <div className="filter-bar">
       <FilterChip labelKey="filter_season" lang={lang} options={opts.season} value={effective.season} onSelect={(v) => setFilter("season", v)} onClear={() => clearFilter("season")} />
       <FilterChip labelKey="filter_currency" lang={lang} options={opts.currency} value={effective.currency} onSelect={(v) => setFilter("currency", v)} onClear={() => clearFilter("currency")} />
-      <FilterChip labelKey="filter_area_unit" lang={lang} options={opts.areaUnit} value={effective.areaUnit} onSelect={(v) => setFilter("areaUnit", v)} onClear={() => clearFilter("areaUnit")} />
-      <FilterChip labelKey="filter_coop" lang={lang} options={opts.coop} value={effective.coop} onSelect={(v) => setFilter("coop", v)} onClear={() => clearFilter("coop")} />
-      <FilterChip labelKey="filter_programme" lang={lang} options={opts.programme} value={effective.programme} onSelect={(v) => setFilter("programme", v)} onClear={() => clearFilter("programme")} />
+      {showExtra && (
+        <>
+          <FilterChip labelKey="filter_area_unit" lang={lang} options={opts.areaUnit} value={effective.areaUnit} onSelect={(v) => setFilter("areaUnit", v)} onClear={() => clearFilter("areaUnit")} />
+          <FilterChip labelKey="filter_coop" lang={lang} options={opts.coop} value={effective.coop} onSelect={(v) => setFilter("coop", v)} onClear={() => clearFilter("coop")} />
+          <FilterChip labelKey="filter_programme" lang={lang} options={opts.programme} value={effective.programme} onSelect={(v) => setFilter("programme", v)} onClear={() => clearFilter("programme")} />
+        </>
+      )}
+      {!extraOn && (
+        <button type="button" className="filter-chip filter-more" aria-expanded={showExtra} onClick={() => setMoreFilters(!moreFilters)}>
+          {t("filter_more", lang)}
+          <span className="filter-chip-caret" aria-hidden="true">
+            {showExtra ? "▴" : "▾"}
+          </span>
+        </button>
+      )}
       {valueFilters.map((vf, i) => (
-        <ValueFilterControl key={i} lang={lang} value={vf} onChange={(next) => changeValueFilter(i, next)} />
+        <ValueFilterControl key={i} lang={lang} value={vf} currency={oneCurrency} onChange={(next) => changeValueFilter(i, next)} />
       ))}
       <ValueFilterControl lang={lang} value={null} onChange={(next) => next && setValueFilters([...valueFilters, next])} />
+      {anyFilter && (
+        <button type="button" className="filter-clear-all" onClick={clearAll}>
+          {t("filter_clear_all", lang)}
+        </button>
+      )}
       <span className="filter-count">
         {list.length} {t("search_showing", lang)} {summaries.length}
       </span>
     </div>
   );
 
+  const head = (
+    <>
+      <div className="wide-only">
+        <h2 className="panel-heading">{t("compare_heading", lang)}</h2>
+        <p className="section-help">{t("compare_help", lang)}</p>
+      </div>
+      {viewSwitch}
+      {filterBar}
+    </>
+  );
+
   if (!list.length) {
     return (
       <div className="panel">
-        <h3>{t("compare_heading", lang)}</h3>
-        <p className="section-help">{t("compare_help", lang)}</p>
-        {filterBar}
-        <div className="empty-state">{t("compare_no_match", lang)}</div>
+        {head}
+        <div className="empty-state">
+          {view === "check" && filtered.length ? t("cmp_all_ok", lang) : t("compare_no_match", lang)}
+          {anyFilter && (
+            <div className="empty-actions">
+              <button type="button" className="btn btn-secondary" onClick={clearAll}>
+                {t("filter_clear_all", lang)}
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     );
   }
@@ -399,18 +494,34 @@ export function CompareScreen() {
   // nothing. Blank those averages rather than hand an enumerator a wrong figure.
   const mixedUnits = new Set(list.map((s) => s.currency + "|" + s.areaUnit)).size > 1;
 
-  const avg = (pick: (s: CompareSummary) => number | null | undefined): number | null => {
-    const vals = list.map(pick).filter((v): v is number => v != null && isFinite(v));
+  const avg = (pick: (s: CompareSummary) => SortValue): number | null => {
+    const vals = list.map(pick).filter((v): v is number => typeof v === "number" && isFinite(v));
     return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
   };
-  const avgCell = (pick: (s: CompareSummary) => number | null | undefined, suppressed: boolean): string =>
-    suppressed ? "—" : cell(avg(pick));
 
-  const sorted = sortList(list, sort);
+  const sorted = sortList(list, sort, reasons);
   const toggleSort = (key: string, text?: boolean) => {
     setSort((cur) => (cur && cur.key === key ? { key, desc: !cur.desc } : { key, desc: !text }));
     // Sort-follow (JB): the distribution chart shows the number column just sorted
-    if (!text) setDistKey(key);
+    if (!text && key !== CHECK_KEY) setDistKey(key);
+  };
+  const cols = COLUMNS.filter((c) => moreCols || c.core);
+  const numCell = (c: Column, v: SortValue) => {
+    const n = typeof v === "number" ? v : null;
+    return c.pct ? pctCell(n) : cell(n);
+  };
+  const sortHeader = (key: string, label: string, text?: boolean, num?: boolean) => {
+    const active = sort?.key === key;
+    return (
+      <th key={key} className={num ? "num" : undefined} aria-sort={active ? (sort.desc ? "descending" : "ascending") : undefined}>
+        <button type="button" className={`sort-btn${active ? " is-on" : ""}`} onClick={() => toggleSort(key, text)}>
+          {label}
+          <span className="sort-icon" aria-hidden="true">
+            {active ? (sort.desc ? "▼" : "▲") : "↕"}
+          </span>
+        </button>
+      </th>
+    );
   };
   const distribution = (variant: "phone" | "panel" | "strip") => (
     <CompareDistribution
@@ -428,12 +539,9 @@ export function CompareScreen() {
 
   return (
     <div className="panel">
-      <div className="wide-only">
-        <h3>{t("compare_heading", lang)}</h3>
-        <p className="section-help">{t("compare_help", lang)}</p>
-      </div>
-      {filterBar}
+      {head}
       {mixedUnits && <p className="warn-note">{t("compare_mixed_currency", lang)}</p>}
+      {view === "check" && <p className="field-hint cmp-check-help">{t("cmp_check_help", lang)}</p>}
       {/* Phone: the chart and its list are the whole view (table hidden).
           iPad: collapsible panel above the table. Desktop: side panel. */}
       {isPhone && distribution("phone")}
@@ -443,29 +551,22 @@ export function CompareScreen() {
           {distribution("strip")}
         </details>
       )}
+      {!isPhone && (
+        <div className="cmp-table-tools">
+          <button type="button" className="filter-chip" aria-pressed={moreCols} onClick={() => setMoreCols(!moreCols)}>
+            {t(moreCols ? "cmp_fewer_cols" : "cmp_more_cols", lang)}
+          </button>
+        </div>
+      )}
       <div className={hasSide && !isPhone ? "cmp-desk" : undefined}>
       {hasSide && !isPhone && <aside className="cmp-side" ref={sideRef}>{distribution("panel")}</aside>}
       <div className="table-wrap compare-table-wrap" ref={wrapRef}>
         <table className="data-table results-table compare-table">
           <thead>
             <tr>
-              {COLUMNS.map((c) => {
-                const active = sort?.key === c.key;
-                return (
-                  <th
-                    key={c.key}
-                    className={c.text ? undefined : "num"}
-                    aria-sort={active ? (sort.desc ? "descending" : "ascending") : undefined}
-                  >
-                    <button type="button" className={`sort-btn${active ? " is-on" : ""}`} onClick={() => toggleSort(c.key, c.text)}>
-                      {t(c.key, lang)}
-                      <span className="sort-icon" aria-hidden="true">
-                        {active ? (sort.desc ? "▼" : "▲") : "↕"}
-                      </span>
-                    </button>
-                  </th>
-                );
-              })}
+              {sortHeader(COLUMNS[0].key, t(COLUMNS[0].key, lang), true)}
+              {sortHeader(CHECK_KEY, t(CHECK_KEY, lang))}
+              {cols.slice(1).map((c) => sortHeader(c.key, t(c.key, lang), c.text, !c.text))}
             </tr>
           </thead>
           <tbody>
@@ -476,24 +577,23 @@ export function CompareScreen() {
                     {s.producer || t("unnamed_household", lang)}
                   </button>
                 </td>
-                <td>{s.coop || "—"}</td>
-                <td>{s.season || "—"}</td>
-                <td>{(s.currency || "—") + " / " + (s.areaUnit || "—")}</td>
-                <td className="num">{cell(s.cocoaArea)}</td>
-                <td className="num">{cell(s.yieldPerArea)}</td>
-                <td className="num">{cell(s.cocoaVolume)}</td>
-                <td className="num">{cell(s.costPerKg)}</td>
-                <td className="num">{cell(s.cocoaCost)}</td>
-                <td className="num">{cell(s.pricePerKg)}</td>
-                <td className={`num${negClass(s.marginPerKg)}`}>{cell(s.marginPerKg)}</td>
-                <td className={`num${negClass(s.netCocoa)}`}>{cell(s.netCocoa)}</td>
-                <td className={`num${negClass(s.netFarm)}`}>{cell(s.netFarm)}</td>
-                <td className="num">{pctCell(s.cocoaIncomeShare)}</td>
-                <td className="num">{cell(s.expenditure)}</td>
-                <td className={`num${negClass(s.gap)}`}>{cell(s.gap)}</td>
-                <td className={`num${negClass(s.perPerson)}`}>{cell(s.perPerson)}</td>
-                <td className="num">{cell(s.labourDays)}</td>
-                <td className="num">{pctCell(s.labourShare)}</td>
+                <td className="cmp-check">
+                  {(reasons.get(s.id) ?? []).map((r) => (
+                    <span key={r} className={`chk-chip chk-${r}`}>
+                      {t(`chk_${r}`, lang)}
+                    </span>
+                  ))}
+                </td>
+                {cols.slice(1).map((c) => {
+                  if (c.key === "cmp_units") return <td key={c.key}>{(s.currency || "—") + " / " + (s.areaUnit || "—")}</td>;
+                  const v = c.value(s);
+                  if (c.text) return <td key={c.key}>{(v as string) || "—"}</td>;
+                  return (
+                    <td key={c.key} className={`num${c.neg ? negClass(typeof v === "number" ? v : null) : ""}`}>
+                      {numCell(c, v)}
+                    </td>
+                  );
+                })}
               </tr>
             ))}
             <tr className="total-row">
@@ -501,23 +601,15 @@ export function CompareScreen() {
                 {t("compare_avg", lang)} ({list.length})
               </td>
               <td></td>
-              <td></td>
-              <td></td>
-              <td className="num">{avgCell((s) => s.cocoaArea, mixedUnits)}</td>
-              <td className="num">{avgCell((s) => s.yieldPerArea, mixedUnits)}</td>
-              <td className="num">{avgCell((s) => s.cocoaVolume, false)}</td>
-              <td className="num">{avgCell((s) => s.costPerKg, mixedUnits)}</td>
-              <td className="num">{avgCell((s) => s.cocoaCost, mixedUnits)}</td>
-              <td className="num">{avgCell((s) => s.pricePerKg, mixedUnits)}</td>
-              <td className="num">{avgCell((s) => s.marginPerKg, mixedUnits)}</td>
-              <td className="num">{avgCell((s) => s.netCocoa, mixedUnits)}</td>
-              <td className="num">{avgCell((s) => s.netFarm, mixedUnits)}</td>
-              <td className="num">{pctCell(avg((s) => s.cocoaIncomeShare))}</td>
-              <td className="num">{avgCell((s) => s.expenditure, mixedUnits)}</td>
-              <td className="num">{avgCell((s) => s.gap, mixedUnits)}</td>
-              <td className="num">{avgCell((s) => s.perPerson, mixedUnits)}</td>
-              <td className="num">{avgCell((s) => s.labourDays, false)}</td>
-              <td className="num">{pctCell(avg((s) => s.labourShare))}</td>
+              {cols.slice(1).map((c) =>
+                c.text ? (
+                  <td key={c.key}></td>
+                ) : (
+                  <td key={c.key} className="num">
+                    {!c.pct && !c.plainAvg && mixedUnits ? "—" : numCell(c, avg(c.value))}
+                  </td>
+                )
+              )}
             </tr>
           </tbody>
         </table>

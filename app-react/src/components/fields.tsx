@@ -58,11 +58,24 @@ export function NumberField({ path, value, step = "any" }: { path: string; value
         disabled={unknown}
         placeholder={unknown ? dkLabel : undefined}
         value={unknown || value === "" || value == null ? "" : value}
+        aria-keyshortcuts="?"
         onChange={(e) => updateField(path, e.target.value === "" ? "" : parseFloat(e.target.value))}
+        onKeyDown={(e) => {
+          // Typing "?" marks the field "doesn't know"; the button below is
+          // left out of the Tab order so Tab goes straight cell to cell.
+          if (e.key === "?") {
+            e.preventDefault();
+            toggleUnknown(path);
+          }
+        }}
       />
       <button
         type="button"
         className="dk-btn"
+        // Tab used to stop here between every two cells (JB 07.12.26). Once
+        // marked, the input is disabled, so the button becomes the stop
+        // that can undo it.
+        tabIndex={unknown ? 0 : -1}
         aria-pressed={unknown}
         aria-label={dkLabel}
         title={unknown ? t("dk_undo", lang) : dkLabel}

@@ -11,7 +11,7 @@ export function ExportScreen() {
 
   return (
     <div className="panel">
-      <h3>{t("export_heading", lang)}</h3>
+      <h2 className="panel-heading">{t("export_heading", lang)}</h2>
       <p className="section-help">{t("export_help", lang)}</p>
       <p className="records-count">
         {n} {t("records_count_suffix", lang)}

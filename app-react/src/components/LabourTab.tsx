@@ -208,7 +208,7 @@ export function LabourTab() {
 
   return (
     <div className="panel">
-      <h3>{t("labour_heading", lang)}</h3>
+      <h2 className="panel-heading">{t("labour_heading", lang)}</h2>
       <p className="section-help">{t("labour_help_days", lang)}</p>
       <div className="stat-row">
         <StatBox labelKey="labour_total" value={res.totalLabourCost} lang={lang} unit={cur} />

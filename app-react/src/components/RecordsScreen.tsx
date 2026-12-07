@@ -232,7 +232,7 @@ export function RecordsScreen() {
   if (all.length && !groups.length) {
     return (
       <div className="panel">
-        <h3>{t("records_heading", lang)}</h3>
+        <h2 className="panel-heading">{t("records_heading", lang)}</h2>
         <p className="section-help">{t("records_help", lang)}</p>
         <div className="empty-state">
           {t("search_no_match", lang)}{" "}

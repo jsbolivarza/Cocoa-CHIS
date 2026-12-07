@@ -24,7 +24,7 @@ const UNIT_FREE = new Set(["cmp_labour_share", "cmp_labour_days", "cmp_cocoa_inc
 /** Percentages: shown with "%". */
 const PERCENT = new Set(["cmp_labour_share", "cmp_cocoa_income_share"]);
 /** Money values: the header names the currency only for these. */
-const MONEY = new Set([
+export const MONEY = new Set([
   "cmp_cost_per_kg", "cmp_cocoa_cost", "cmp_price_per_kg", "cmp_margin_per_kg",
   "cmp_net_cocoa", "cmp_net_farm", "cmp_expenditure", "cmp_gap", "cmp_per_person",
 ]);
@@ -139,14 +139,13 @@ export function CompareDistribution({
             <span>{[currency, `${values.length} ${t("dist_households", lang)}`].filter(Boolean).join(" · ")}</span>
             {median !== null && <span>{t("dist_median", lang)} {unit(short(median))}</span>}
           </div>
-          <div className="cmp-dist-bands" role="list">
+          <div className="cmp-dist-bands" role="group" aria-label={t(col.key, lang)}>
             {bands.map((b, i) => {
               const negative = b.hi !== null && b.hi <= 0;
               return (
                 <button
                   key={i}
-                  type="button"
-                  role="listitem"
+                  type="button"
                   className="cmp-dist-band"
                   onClick={() => { onPickBand(col.key, b.lo, b.hi); setShown(PAGE); }}
                   aria-label={`${bandLabel(b)}: ${b.count} ${t("dist_households", lang)}`}

@@ -109,7 +109,7 @@ export function SettingsScreen() {
 
   return (
     <div className="panel settings-panel">
-      <h3>{t("settings_heading", lang)}</h3>
+      <h2 className="panel-heading">{t("settings_heading", lang)}</h2>
       <p className="section-help">{t("settings_help", lang)}</p>
 
       {/* Each topic is its own block: a plain list on phones, white cards

@@ -330,7 +330,8 @@ button.wf-row { cursor: pointer; }
 }
 .ls-content > .panel { background: #fff; border: 1px solid var(--hh-line); border-radius: 16px; }
 /* The page header already carries the title. */
-.ls-content > .panel > h3:first-of-type { display: none; }
+.ls-content > .panel > h3:first-of-type,
+.ls-content > .panel > h2.panel-heading:first-child { display: none; }
 
 .ls-table { background: #fff; border: 1px solid var(--hh-line); border-radius: 16px; }
 .ls-row {

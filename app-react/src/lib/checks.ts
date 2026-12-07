@@ -46,7 +46,11 @@ function recordChecks(rec: HouseholdRecord, s: CompareSummary): CheckReason[] {
   if (revenuesDone && isFinite(s.netFarm) && s.netFarm < 0) r.push("farm_loss");
   // Labour: cocoa days within all days, family days within what the working
   // members can do, and family days only when someone works on the farm.
-  const workers = calcProfile(rec.profile).workingCount;
+  // Available family labour per month = the working members' % time on the
+  // farm x 31 days (JB 07.12.26, option A). Without any % time entered, the
+  // members count is the limit.
+  const { workingCount: workers, fte } = calcProfile(rec.profile);
+  const monthCap = Math.ceil((fte > 0 ? fte : workers) * DAYS_IN_MONTH);
   const rows = rec.labour ?? [];
   const familyDays = rows.reduce((t, m) => t + num(m.hhDays), 0);
   const labourOdd =
@@ -54,7 +58,7 @@ function recordChecks(rec: HouseholdRecord, s: CompareSummary): CheckReason[] {
       (m) =>
         num(m.hhDaysCocoa) > num(m.hhDays) ||
         num(m.hiredDaysCocoa) > num(m.hiredDays) ||
-        (workers > 0 && num(m.hhDays) > workers * DAYS_IN_MONTH)
+        (monthCap > 0 && num(m.hhDays) > monthCap)
     ) ||
     (profileDone && workers === 0 && familyDays > 0) ||
     (done.includes("labour") && workers > 0 && familyDays === 0);

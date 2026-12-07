@@ -392,7 +392,8 @@ Layout/UX only, no record-format change.
   price (`lib/officialPrices.ts`: CDI 2025/2026 only, XOF per kg; Ghana
   prices still to be added by JB), loss on the whole farm (Revenues
   complete), labour days that don't add up (cocoa days > all days, family
-  days > working members x 31 in a month, family days without working
+  days in a month > working members' % time on the farm x 31 (JB option A,
+  members count when no % time is entered), family days without working
   members or the reverse)). Only the value checks
   and "doesn't know" put a household on the list; "steps not complete" and
   "not uploaded" show as chips only (JB). "All households"

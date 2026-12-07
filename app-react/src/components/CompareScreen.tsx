@@ -60,6 +60,16 @@ const COLUMNS: Column[] = [
   { key: "cmp_labour_share", group: "vf_group_labour", pct: true, value: (s) => s.labourShare },
 ];
 const CHECK_KEY = "cmp_check_col";
+/** Rows of the "What the checks mean" box: chips and their explanation. */
+const CHECK_INFO: [CheckReason[], string][] = [
+  [["loss", "farm_loss"], "chk_help_loss"],
+  [["no_area", "no_sales"], "chk_help_missing"],
+  [["below_official"], "chk_help_official"],
+  [["yield", "price", "cost"], "chk_help_unusual"],
+  [["labour"], "chk_help_labour"],
+  [["unknowns"], "chk_help_unknowns"],
+  [["incomplete", "not_uploaded"], "chk_help_process"],
+];
 const VF_GROUPS = ["vf_group_cocoa", "vf_group_farm", "vf_group_labour"] as const;
 
 /* Value filter: one number column against a condition, e.g. net cocoa income
@@ -316,6 +326,7 @@ export function CompareScreen() {
   const [moreFilters, setMoreFilters] = useState<boolean>(kept.moreFilters);
   /** Household whose check chips are all shown (one row at a time). */
   const [checksOpen, setChecksOpen] = useState<string | null>(null);
+  const [checkInfo, setCheckInfo] = useState(false);
   const pending = usePendingUploads(records);
   const isPhone = useMediaQuery(PHONE_QUERY);
   // Landscape iPad and laptop: chart in a side panel beside the table (JB);
@@ -428,6 +439,31 @@ export function CompareScreen() {
       </button>
     </div>
   );
+  // What each check means: behind a button, one line per chip (JB 07.12.26:
+  // the paragraph on top was too much and hard to read).
+  const checkInfoButton = (
+    <button type="button" className="filter-chip cmp-info-btn" aria-expanded={checkInfo} onClick={() => setCheckInfo(!checkInfo)}>
+      <span className="cmp-info-i" aria-hidden="true">i</span>
+      {t("cmp_check_info", lang)}
+    </button>
+  );
+  const checkInfoBox = checkInfo && (
+    <div className="cmp-check-info" role="region" aria-label={t("cmp_check_info", lang)}>
+      <dl>
+        {CHECK_INFO.map(([chips, help]) => (
+          <div key={help} className="cmp-check-info-row">
+            <dt>
+              {chips.map((r) => (
+                <span key={r} className={`chk-chip chk-${r}`}>{t(`chk_${r}`, lang)}</span>
+              ))}
+            </dt>
+            <dd>{t(help, lang)}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="field-hint">{t("chk_help_footer", lang)}</p>
+    </div>
+  );
 
   const filterBar = (
     <div className="filter-bar">
@@ -469,7 +505,11 @@ export function CompareScreen() {
         <h2 className="panel-heading">{t("compare_heading", lang)}</h2>
         <p className="section-help">{t("compare_help", lang)}</p>
       </div>
-      {viewSwitch}
+      <div className="cmp-view-row">
+        {viewSwitch}
+        {checkInfoButton}
+      </div>
+      {checkInfoBox}
       {filterBar}
     </>
   );
@@ -548,7 +588,6 @@ export function CompareScreen() {
     <div className="panel">
       {head}
       {mixedUnits && <p className="warn-note">{t("compare_mixed_currency", lang)}</p>}
-      {view === "check" && <p className="field-hint cmp-check-help">{t("cmp_check_help", lang)}</p>}
       {/* Phone: the chart and its list are the whole view (table hidden).
           iPad: collapsible panel above the table. Desktop: side panel. */}
       {isPhone && distribution("phone")}

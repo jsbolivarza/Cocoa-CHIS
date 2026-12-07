@@ -206,6 +206,7 @@ export const STR: Record<string, StrEntry> = {
   cmp_labour_share: { en: "Labour share cocoa", fr: "Part du travail cacao", es: "Parte del trabajo cacao" },
   cmp_price_per_kg: { en: "Price / kg", fr: "Prix / kg", es: "Precio / kg" },
   cmp_margin_per_kg: { en: "Margin / kg", fr: "Marge / kg", es: "Margen / kg" },
+  cmp_cocoa_other_income: { en: "Other cocoa income", fr: "Autres revenus cacao", es: "Otros ingresos cacao" },
   cmp_net_cocoa: { en: "Net cocoa income", fr: "Revenu net cacao", es: "Ingreso neto cacao" },
   cmp_net_farm: { en: "Net farm income", fr: "Revenu net exploitation", es: "Ingreso neto finca" },
   cmp_cocoa_income_share: { en: "Cocoa share of income", fr: "Part du cacao dans les revenus", es: "Parte del cacao en los ingresos" },

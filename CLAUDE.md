@@ -414,7 +414,10 @@ Layout/UX only, no record-format change.
   text at least 11.5 px (bottom nav, stacked labels, results notes, header
   subtitle 12 px at 80 % white); phone gutters 16 px.
 - Checked in headless Chrome with the 15 dummy households (tablet Compare,
-  Labour open, Records; phone Records). Next: JB checks 0.7.0 on iPhone, iPad and laptop; add Ghana
+  Labour open, Records; phone Records). After 0.7.0 (branch `labour-check-time`, not published): labour check
+  uses % time; Compare core column "Other cocoa income" (premiums and
+  LIRP / FMP differentials, already inside net cocoa income, as in the
+  workbook and the LIRP notebook). Next: JB checks 0.7.0 on iPhone, iPad and laptop; add Ghana
   official prices. Still open: undo
   after delete, validation rules (data changes, separate step), "?" noise.
 

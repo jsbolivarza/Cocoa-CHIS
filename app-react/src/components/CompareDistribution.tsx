@@ -26,7 +26,7 @@ const PERCENT = new Set(["cmp_labour_share", "cmp_cocoa_income_share"]);
 /** Money values: the header names the currency only for these. */
 export const MONEY = new Set([
   "cmp_cost_per_kg", "cmp_cocoa_cost", "cmp_price_per_kg", "cmp_margin_per_kg",
-  "cmp_net_cocoa", "cmp_net_farm", "cmp_expenditure", "cmp_gap", "cmp_per_person",
+  "cmp_cocoa_other_income", "cmp_net_cocoa", "cmp_net_farm", "cmp_expenditure", "cmp_gap", "cmp_per_person",
 ]);
 const PAGE = 20;
 

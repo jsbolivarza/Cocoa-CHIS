@@ -49,6 +49,7 @@ const COLUMNS: Column[] = [
   { key: "cmp_cocoa_cost", group: "vf_group_cocoa", value: (s) => s.cocoaCost },
   { key: "cmp_price_per_kg", core: true, group: "vf_group_cocoa", value: (s) => s.pricePerKg },
   { key: "cmp_margin_per_kg", group: "vf_group_cocoa", neg: true, value: (s) => s.marginPerKg },
+  { key: "cmp_cocoa_other_income", core: true, group: "vf_group_cocoa", value: (s) => s.cocoaOtherIncome },
   { key: "cmp_net_cocoa", core: true, group: "vf_group_cocoa", neg: true, value: (s) => s.netCocoa },
   { key: "cmp_net_farm", core: true, group: "vf_group_farm", neg: true, value: (s) => s.netFarm },
   { key: "cmp_cocoa_income_share", group: "vf_group_farm", pct: true, value: (s) => s.cocoaIncomeShare },

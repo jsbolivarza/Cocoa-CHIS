@@ -27,6 +27,9 @@ export interface CompareSummary {
   costPerKg: number;
   pricePerKg: number;
   cocoaRevenue: number;
+  /** Other cocoa-related income (Fairtrade Premium, LIRP / FMP differentials,
+   *  other premiums): part of cocoaRevenue and so of net cocoa income. */
+  cocoaOtherIncome: number;
   netCocoa: number;
   /** Cocoa volume as the yield uses it: sold + paid in kind to sharecroppers
    *  (LIRP "total cocoa volume", A). */
@@ -83,6 +86,7 @@ export function compareSummary(rec: HouseholdRecord): CompareSummary {
     costPerKg: costKg,
     pricePerKg: price,
     cocoaRevenue: r.revenues.totalCocoaRevenue,
+    cocoaOtherIncome: r.revenues.cocoaOtherIncome,
     netCocoa: r.profitCocoa,
     cocoaVolume: r.cocoaVolumeForYield,
     cocoaCost: r.totalCostCocoa,

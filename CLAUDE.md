@@ -371,6 +371,43 @@ as 0.6.0 (24.11.26)**. Next: JB re-runs `supabase/raw_views.sql` in Supabase
 (labour service lines 2–3 in `raw_labour`); devices pick up 0.6.0 via the
 update prompt.
 
+**Liquid glass look (07.12.26): tried and rejected by JB.** A
+`?theme=glass` preview (translucent blurred bars, sheen, tinted page) was
+built on a short branch and deleted unmerged. Don't propose it again.
+
+**Critique 3 fixes (07.12.26, branch `review-fixes-dec`, not merged or
+published):** design review 28/40 (was 26), saved in `.impeccable/critique/`.
+Layout/UX only, no record-format change.
+- **Tab key:** the "?" (doesn't know) button is out of the Tab order while
+  the field can be typed in, so Tab goes cell to cell (JB had to press it
+  twice). Typing "?" in a number field marks it; once marked, the button is
+  the Tab stop that undoes it.
+- **Compare = coach's data-quality tool (JB):** opens on "Needs checking"
+  (`lib/checks.ts`: steps not complete, not uploaded, "doesn't know"
+  answers, loss on cocoa, unusual yield / price / cost per kg = over 3x or
+  under 1/3 of the median of ≥ 5 households with the same units;
+  placeholder limits until the validation proposal). "All households"
+  beside it. Core columns by default, the rest behind "More columns"; coop,
+  area unit and programme behind "More filters"; "Clear all"; currency
+  shown in the amount box when one currency is in view; value list grouped
+  (cocoa / farm and household / labour). Sort icons more visible, chart
+  bands no longer role=listitem, one resize listener.
+- **Labour on tablets** (wide, not `DESKTOP_QUERY`): the three service
+  columns fold into a "Services" cell that opens the month's lines in a row
+  underneath; fixed column widths, so the grid fits 1180 px without
+  scrolling (measured). Laptops with a mouse keep the full grid (JB: works).
+  Service hint moved above the grid.
+- **Records:** All / Not finished / Not uploaded (only with a server
+  configured) and a season filter, kept for the session; "Not uploaded" on
+  the season tags (`usePendingUploads` = syncStatus pending).
+- Screen titles that repeated the h1 are now `h2.panel-heading`; phone
+  text at least 11.5 px (bottom nav, stacked labels, results notes, header
+  subtitle 12 px at 80 % white); phone gutters 16 px.
+- Checked in headless Chrome with the 15 dummy households (tablet Compare,
+  Labour open, Records; phone Records). Next: JB tries it with
+  `npm run dev`, then merge, bump to 0.7.0 and publish. Still open: undo
+  after delete, validation rules (data changes, separate step), "?" noise.
+
 Known gaps / deliberately deferred, in rough priority order:
 - **Sync is manual, upload + "Download my households" (0.4.0,
   17.11.26).** Download (`sync.ts` `downloadRecords()`,

@@ -1285,3 +1285,20 @@ td.cmp-check { min-width: 150px; white-space: normal; }
   background: #fffaeb; border-color: #f0b429; color: #5c3a00;
 }
 .empty-actions { margin-top: 12px; }
+
+/* ---------- Labour on tablets: services fold under the month (07.12.26) ---------- */
+.labour-compact .svc-cell { min-width: 120px; }
+.svc-toggle {
+  width: 100%; min-height: 42px; padding: 6px 10px; border-radius: 10px;
+  border: 1px dashed #c9cdc6; background: #fff; color: var(--night);
+  font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.svc-toggle.has-data { border-style: solid; border-color: var(--border); background: var(--card-alt); }
+.svc-toggle.is-open { border-style: solid; border-color: var(--night); }
+.svc-detail > td { background: var(--card-alt); }
+.svc-lines { display: grid; gap: 10px; padding: 4px 0; }
+.svc-line { display: grid; grid-template-columns: 90px minmax(180px, 2fr) minmax(140px, 1fr) minmax(120px, 1fr); gap: 10px; align-items: end; }
+.svc-line label { display: grid; gap: 4px; min-width: 0; }
+.svc-line-n { align-self: center; font-size: 0.85rem; font-weight: 700; color: var(--text); }
+.svc-label { font-size: 0.78rem; font-weight: 600; color: var(--text-light); }
+.svc-lines .field-hint { margin: 0; }

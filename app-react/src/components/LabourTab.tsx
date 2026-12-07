@@ -16,7 +16,7 @@ import { t, optLabel, type Lang } from "../lib/i18n";
 import { calcLabour, monthServiceCost, num } from "../lib/calc";
 import { fmt } from "../lib/format";
 import { useMediaQuery } from "../lib/useMediaQuery";
-import { PHONE_QUERY } from "../lib/layout";
+import { DESKTOP_QUERY, PHONE_QUERY } from "../lib/layout";
 import { LABOUR_SERVICE_LINES, type LabourRow, type LabourServiceLine } from "../lib/dataModel";
 import { StatBox } from "./Kpi";
 import { NumberField, SelectField } from "./fields";
@@ -149,6 +149,94 @@ function LabourGrid({ rows, lang }: { rows: LabourRow[]; lang: Lang }) {
   );
 }
 
+/** Tablet (07.12.26, critique 3): the 11-column grid scrolled sideways on a
+ *  landscape iPad. Here the three service columns fold into one "Services"
+ *  cell that opens the month's service lines in a row underneath, so the
+ *  grid fits without scrolling. Laptops with a mouse keep the full grid. */
+function LabourCompactGrid({ rows, lang }: { rows: LabourRow[]; lang: Lang }) {
+  const [open, setOpen] = useState<Set<string>>(new Set());
+  const toggle = (m: string) =>
+    setOpen((cur) => {
+      const next = new Set(cur);
+      if (next.has(m)) next.delete(m);
+      else next.add(m);
+      return next;
+    });
+  return (
+    <div className="table-wrap">
+      <table className="data-table labour-table labour-compact">
+        <thead>
+          <tr>
+            <th>{t("col_month", lang)}</th>
+            <th>{t("col_hh_days", lang)}</th>
+            <th>{t("col_hh_days_cocoa", lang)}</th>
+            <th>{t("col_hired_days", lang)}</th>
+            <th>{t("col_hired_days_cocoa", lang)}</th>
+            <th>{t("col_daily_wage", lang)}</th>
+            <th>{t("svc_column", lang)}</th>
+            <th>{t("col_labour_cost", lang)}</th>
+            <th>{t("col_subsidized_labour", lang)}</th>
+          </tr>
+        </thead>
+        {rows.map((row, idx) => {
+          const lines = visibleLines(row);
+          const used = LABOUR_SERVICE_LINES.filter((l) => lineHasData(row, l)).length;
+          const cost = monthServiceCost(row);
+          const isOpen = open.has(row.month);
+          const detailId = `svc-${row.month}`;
+          return (
+            <tbody key={row.month} className="labour-month">
+              <tr>
+                <td className="idx-cell">{optLabel("months", row.month, lang)}</td>
+                <DaysCells idx={idx} row={row} lang={lang} />
+                <td className="svc-cell">
+                  <button
+                    type="button"
+                    className={`svc-toggle${used ? " has-data" : ""}${isOpen ? " is-open" : ""}`}
+                    aria-expanded={isOpen}
+                    aria-controls={detailId}
+                    onClick={() => toggle(row.month)}
+                  >
+                    {isOpen ? t("svc_close", lang) : used ? `${used} · ${fmt(cost)}` : t("svc_add", lang)}
+                  </button>
+                </td>
+                <CostCells idx={idx} row={row} lang={lang} />
+              </tr>
+              {isOpen && (
+                <tr className="svc-detail" id={detailId}>
+                  <td className="idx-cell" aria-hidden="true"></td>
+                  <td colSpan={8}>
+                    <div className="svc-lines">
+                      {lines.map((line, i) => (
+                        <div key={line.type} className="svc-line">
+                          <span className="svc-line-n">{t("service_line", lang)} {i + 1}</span>
+                          <label>
+                            <span className="svc-label">{t("col_other_service", lang)}</span>
+                            <SelectField path={`labour.${idx}.${line.type}`} value={row[line.type]} lang={lang} optionsKey="labour_service_type" wrap />
+                          </label>
+                          <label>
+                            <span className="svc-label">{t("col_service_used_for", lang)}</span>
+                            <SelectField path={`labour.${idx}.${line.usedFor}`} value={row[line.usedFor]} lang={lang} staticOptions={["cocoa", "non_cocoa"]} wrap />
+                          </label>
+                          <label>
+                            <span className="svc-label">{t("col_service_cost", lang)}</span>
+                            <NumberField path={`labour.${idx}.${line.cost}`} value={row[line.cost]} />
+                          </label>
+                        </div>
+                      ))}
+                      {lines.length < LABOUR_SERVICE_LINES.length && <p className="field-hint">{t("svc_next_hint", lang)}</p>}
+                    </div>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          );
+        })}
+      </table>
+    </div>
+  );
+}
+
 function LabourPicker({ rows, lang }: { rows: LabourRow[]; lang: Lang }) {
   const [labourMonth, setLabourMonth] = useState(0);
   const month = labourMonth < rows.length ? labourMonth : 0;
@@ -201,6 +289,7 @@ export function LabourTab() {
   const record = useAppStore((s) => s.record);
   const lang = useAppStore((s) => s.currentLang);
   const isPhone = useMediaQuery(PHONE_QUERY);
+  const isDesktop = useMediaQuery(DESKTOP_QUERY);
   if (!record) return null;
   const rows = record.labour;
   const res = calcLabour(rows);
@@ -217,8 +306,15 @@ export function LabourTab() {
         <StatBox labelKey="col_subsidized_labour" value={res.subsidizedLabour} lang={lang} unit={cur} />
       </div>
       <p className="season-note">{t("season_note", lang)}</p>
-      {isPhone ? <LabourPicker rows={rows} lang={lang} /> : <LabourGrid rows={rows} lang={lang} />}
+      {/* Above the grid (critique 3): below it, coaches never saw how service lines 2 and 3 open */}
       <p className="field-hint">{t("other_service_help", lang)}</p>
+      {isPhone ? (
+        <LabourPicker rows={rows} lang={lang} />
+      ) : isDesktop ? (
+        <LabourGrid rows={rows} lang={lang} />
+      ) : (
+        <LabourCompactGrid rows={rows} lang={lang} />
+      )}
     </div>
   );
 }

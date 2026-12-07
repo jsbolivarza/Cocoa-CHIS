@@ -5,8 +5,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useAppStore } from "../store/appStore";
 import { t, type Lang } from "../lib/i18n";
 import { compareSummary, type CompareSummary } from "../lib/compare";
-import { fmt } from "../lib/format";
-import { CompareDistribution, MONEY } from "./CompareDistribution";
+import { fmt, fmtDec, columnDecimals } from "../lib/format";
+import { CompareDistribution, MONEY, MONEY_TOTAL } from "./CompareDistribution";
 import { checkReasons, usePendingUploads, PROCESS_REASONS, type CheckReason } from "../lib/checks";
 import { useMediaQuery } from "../lib/useMediaQuery";
 import { PHONE_QUERY, SIDE_PANEL_QUERY } from "../lib/layout";
@@ -231,8 +231,8 @@ function uniqSorted(summaries: CompareSummary[], key: keyof CompareSummary): str
   return [...vals].sort();
 }
 
-function cell(v: number | null | undefined): string {
-  return v == null || !isFinite(v) ? "—" : fmt(v);
+function cell(v: number | null | undefined, decimals: number): string {
+  return v == null || !isFinite(v) ? "—" : fmtDec(v, decimals);
 }
 function pctCell(v: number | null | undefined): string {
   return v == null || !isFinite(v) ? "—" : `${fmt(Math.round(v))} %`;
@@ -507,9 +507,13 @@ export function CompareScreen() {
     if (!text && key !== CHECK_KEY) setDistKey(key);
   };
   const cols = COLUMNS.filter((c) => moreCols || c.core);
+  // One number of decimals per column, from the households on screen
+  const decimals = new Map(
+    cols.map((c) => [c.key, columnDecimals(sorted.map((s) => c.value(s)).filter((v): v is number => typeof v === "number"), MONEY_TOTAL.has(c.key))])
+  );
   const numCell = (c: Column, v: SortValue) => {
     const n = typeof v === "number" ? v : null;
-    return c.pct ? pctCell(n) : cell(n);
+    return c.pct ? pctCell(n) : cell(n, decimals.get(c.key) ?? 0);
   };
   const sortHeader = (key: string, label: string, text?: boolean, num?: boolean) => {
     const active = sort?.key === key;

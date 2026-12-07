@@ -11,7 +11,7 @@
 
 import { useState, type CSSProperties } from "react";
 import { t, type Lang } from "../lib/i18n";
-import { fmt } from "../lib/format";
+import { fmt, fmtDec, columnDecimals } from "../lib/format";
 import type { CompareSummary } from "../lib/compare";
 
 export interface DistColumn {
@@ -24,6 +24,12 @@ const UNIT_FREE = new Set(["cmp_labour_share", "cmp_labour_days", "cmp_cocoa_inc
 /** Percentages: shown with "%". */
 const PERCENT = new Set(["cmp_labour_share", "cmp_cocoa_income_share"]);
 /** Money values: the header names the currency only for these. */
+/** Totals of money: shown in whole units. Per-kg amounts are not in here:
+ *  they follow the size rule in columnDecimals (GHS/kg can need a decimal). */
+export const MONEY_TOTAL = new Set([
+  "cmp_cocoa_cost", "cmp_cocoa_other_income", "cmp_net_cocoa", "cmp_net_farm",
+  "cmp_expenditure", "cmp_gap", "cmp_per_person",
+]);
 export const MONEY = new Set([
   "cmp_cost_per_kg", "cmp_cocoa_cost", "cmp_price_per_kg", "cmp_margin_per_kg",
   "cmp_cocoa_other_income", "cmp_net_cocoa", "cmp_net_farm", "cmp_expenditure", "cmp_gap", "cmp_per_person",
@@ -110,6 +116,8 @@ export function CompareDistribution({
   const bands = values.length && !blocked ? makeBands(values) : [];
   const maxCount = Math.max(1, ...bands.map((b) => b.count));
   const median = values.length ? quantile(values, 0.5) : null;
+  const dec = columnDecimals(values, MONEY_TOTAL.has(col.key));
+  const show = (v: number) => (pct ? `${fmt(Math.round(v))} %` : fmtDec(v, dec));
   const currency = MONEY.has(col.key) ? list[0]?.currency : "";
 
   const bandLabel = (b: Band) =>
@@ -169,7 +177,7 @@ export function CompareDistribution({
                 <button type="button" className="cmp-open" onClick={() => onOpen(s.id)}>
                   {s.producer || t("unnamed_household", lang)}
                 </button>
-                <span className={`cmp-dist-val${v < 0 ? " negative" : ""}`}>{pct ? `${fmt(Math.round(v))} %` : fmt(v)}</span>
+                <span className={`cmp-dist-val${v < 0 ? " negative" : ""}`}>{show(v)}</span>
               </li>
             ))}
           </ol>

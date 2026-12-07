@@ -407,9 +407,10 @@ table.compare-table .total-row td:first-child { z-index: 2; }
 table.compare-table .cmp-open {
   padding: 0; border: 0; background: none; cursor: pointer;
   font: inherit; font-weight: 600; color: var(--night); text-align: left;
-  text-decoration: underline; text-decoration-color: rgba(0,0,0,.25); text-underline-offset: 3px;
+  text-decoration: none; text-underline-offset: 3px;
 }
-table.compare-table .cmp-open:hover { text-decoration-color: currentColor; }
+/* No underline at rest (JB 07.12.26): navy bold is the cue; underline on hover */
+table.compare-table .cmp-open:hover, .cmp-dist-list .cmp-open:hover { text-decoration: underline; }
 table.compare-table .cmp-open:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; border-radius: 4px; }
 table.compare-table td.negative { color: var(--flower); font-weight: 700; }
 /* Sortable headers: the whole label is the button; the arrow is faint until
@@ -628,8 +629,7 @@ tr.months-more td {
 }
 .cmp-dist-list .cmp-open {
   padding: 0; border: 0; background: none; cursor: pointer; font: inherit; font-weight: 600;
-  color: var(--night); text-align: left; text-decoration: underline;
-  text-decoration-color: rgba(0,0,0,.25); text-underline-offset: 3px;
+  color: var(--night); text-align: left; text-decoration: none; text-underline-offset: 3px;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;
 }
 .cmp-dist-val { font-weight: 600; font-variant-numeric: tabular-nums; flex: none; color: var(--night); }

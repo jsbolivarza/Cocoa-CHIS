@@ -375,8 +375,8 @@ update prompt.
 `?theme=glass` preview (translucent blurred bars, sheen, tinted page) was
 built on a short branch and deleted unmerged. Don't propose it again.
 
-**Critique 3 fixes (07.12.26, branch `review-fixes-dec`, not merged or
-published):** design review 28/40 (was 26), saved in `.impeccable/critique/`.
+**Critique 3 fixes (07.12.26, published as 0.7.0; branch
+`review-fixes-dec` merged and deleted):** design review 28/40 (was 26), saved in `.impeccable/critique/`.
 Layout/UX only, no record-format change.
 - **Tab key:** the "?" (doesn't know) button is out of the Tab order while
   the field can be typed in, so Tab goes cell to cell (JB had to press it
@@ -413,8 +413,8 @@ Layout/UX only, no record-format change.
   text at least 11.5 px (bottom nav, stacked labels, results notes, header
   subtitle 12 px at 80 % white); phone gutters 16 px.
 - Checked in headless Chrome with the 15 dummy households (tablet Compare,
-  Labour open, Records; phone Records). Next: JB tries it with
-  `npm run dev`, then merge, bump to 0.7.0 and publish. Still open: undo
+  Labour open, Records; phone Records). Next: JB checks 0.7.0 on iPhone, iPad and laptop; add Ghana
+  official prices. Still open: undo
   after delete, validation rules (data changes, separate step), "?" noise.
 
 Known gaps / deliberately deferred, in rough priority order:
@@ -573,7 +573,10 @@ screens (≥ 1024 px): full width, centred boxes, darker 1.5 px dividers,
 six boxes on one line from 1280 px; Compare: "Cocoa share of income"
 column (cocoa revenue / total farm revenue incl. food crops and livestock;
 a cash-only variant was offered, not decided); remove-row "✕" centred on
-iPad Safari (24.11.26).
+iPad Safari (24.11.26). 0.7.0 = critique 3 fixes: Tab goes cell to cell,
+Compare "Needs checking" with check chips (incl. the LIRP notebook rules),
+More/Fewer filters and columns, Labour services fold on tablets, Records
+status and season filters (07.12.26).
 
 `git add -A` matters: Vite fingerprints filenames, so every build *deletes*
 the previous `assets/index-*.js` and adds a new one. A plain `git add docs`

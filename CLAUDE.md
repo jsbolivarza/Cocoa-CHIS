@@ -414,7 +414,7 @@ Layout/UX only, no record-format change.
   text at least 11.5 px (bottom nav, stacked labels, results notes, header
   subtitle 12 px at 80 % white); phone gutters 16 px.
 - Checked in headless Chrome with the 15 dummy households (tablet Compare,
-  Labour open, Records; phone Records). After 0.7.0 (branch `labour-check-time`, not published): labour check
+  Labour open, Records; phone Records). 0.7.1 (published 07.12.26): labour check
   uses % time; Compare core column "Other cocoa income" (premiums and
   LIRP / FMP differentials, already inside net cocoa income, as in the
   workbook and the LIRP notebook). Next: JB checks 0.7.0 on iPhone, iPad and laptop; add Ghana
@@ -580,7 +580,10 @@ a cash-only variant was offered, not decided); remove-row "✕" centred on
 iPad Safari (24.11.26). 0.7.0 = critique 3 fixes: Tab goes cell to cell,
 Compare "Needs checking" with check chips (incl. the LIRP notebook rules),
 More/Fewer filters and columns, Labour services fold on tablets, Records
-status and season filters (07.12.26).
+status and season filters (07.12.26). 0.7.1 = labour check uses % time; Compare: Other cocoa
+income column, fixed decimals per column, Check column one chip + "+n"
+(click opens all), "What the checks mean" box, names without underline
+(07.12.26).
 
 `git add -A` matters: Vite fingerprints filenames, so every build *deletes*
 the previous `assets/index-*.js` and adds a new one. A plain `git add docs`

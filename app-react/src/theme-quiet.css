@@ -218,3 +218,5 @@ body.layout-wide .settings-panel > .section-help { margin: 0 0 14px; }
   .sc-prev .sc-sep { display: none; }
   .sc-prev .sc-change { display: block; margin-top: 2px; font-size: 13px; }
 }
+/* Tablet Labour (07.12.26): fields shrink to their fixed column so the grid fits */
+body.theme-quiet table.data-table.labour-compact td .num-wrap .field { min-width: 0; padding-right: 36px; }

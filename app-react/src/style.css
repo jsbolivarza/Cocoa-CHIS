@@ -1308,3 +1308,17 @@ td.cmp-check { min-width: 150px; white-space: normal; }
 .rec-filters .cmp-view { margin: 0; max-width: 100%; overflow-x: auto; }
 .rec-filters .cmp-view-btn { white-space: nowrap; }
 .up-mark { font-weight: 600; color: #8a5a00; }
+/* Fit the window: fixed columns sharing the width, fields shrink to their cell */
+table.data-table.labour-compact { table-layout: fixed; width: 100%; min-width: 0; }
+.labour-compact thead th:nth-child(1) { width: 96px; }
+.labour-compact thead th:nth-child(7) { width: 116px; }
+.labour-compact thead th:nth-child(8) { width: 84px; }
+.labour-compact td .num-wrap, .labour-compact td .field, .labour-compact td .select-wrap { width: 100%; min-width: 0; box-sizing: border-box; }
+table.data-table.labour-compact td, table.data-table.labour-compact th { padding-left: 5px; padding-right: 5px; }
+table.data-table.labour-compact td .num-wrap, table.data-table.labour-compact td .field { width: 100%; min-width: 0; max-width: 100%; }
+.labour-compact .svc-toggle { padding: 6px; font-size: 0.8rem; }
+.svc-line { grid-template-columns: 76px minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1fr); }
+@media (max-width: 720px) {
+  .rec-filters .cmp-view { display: flex; width: 100%; box-sizing: border-box; overflow: visible; }
+  .rec-filters .cmp-view-btn { flex: 1 1 0; justify-content: center; min-width: 0; padding: 6px 6px; font-size: 0.82rem; white-space: normal; text-align: center; }
+}

@@ -314,6 +314,8 @@ export function CompareScreen() {
   const [view, setView] = useState<"check" | "all">(kept.view);
   const [moreCols, setMoreCols] = useState<boolean>(kept.moreCols);
   const [moreFilters, setMoreFilters] = useState<boolean>(kept.moreFilters);
+  /** Household whose check chips are all shown (one row at a time). */
+  const [checksOpen, setChecksOpen] = useState<string | null>(null);
   const pending = usePendingUploads(records);
   const isPhone = useMediaQuery(PHONE_QUERY);
   // Landscape iPad and laptop: chart in a side panel beside the table (JB);
@@ -584,15 +586,27 @@ export function CompareScreen() {
                 </td>
                 {(() => {
                   // One chip and "+n" keeps the column narrow and the row on one
-                  // line (JB 07.12.26); value checks first, all reasons on hover.
+                  // line; "+n" opens all of them in the row (JB 07.12.26: hover
+                  // was too slow, and touch screens have none). Value checks first.
                   const all = reasons.get(s.id) ?? [];
                   const ordered = [...all.filter((r) => !PROCESS_REASONS.has(r)), ...all.filter((r) => PROCESS_REASONS.has(r))];
-                  const labels = ordered.map((r) => t(`chk_${r}`, lang));
+                  const open = checksOpen === s.id;
+                  const shown = open ? ordered : ordered.slice(0, 1);
                   return (
-                    <td className="cmp-check" title={labels.join(", ")}>
-                      {ordered[0] && <span className={`chk-chip chk-${ordered[0]}`}>{labels[0]}</span>}
+                    <td className={`cmp-check${open ? " is-open" : ""}`}>
+                      {shown.map((r) => (
+                        <span key={r} className={`chk-chip chk-${r}`}>{t(`chk_${r}`, lang)}</span>
+                      ))}
                       {ordered.length > 1 && (
-                        <span className="chk-more" aria-label={labels.slice(1).join(", ")}>+{ordered.length - 1}</span>
+                        <button
+                          type="button"
+                          className="chk-more"
+                          aria-expanded={open}
+                          aria-label={open ? t("cmp_checks_less", lang) : `${t("cmp_checks_all", lang)} (${ordered.length})`}
+                          onClick={() => setChecksOpen(open ? null : s.id)}
+                        >
+                          {open ? "−" : `+${ordered.length - 1}`}
+                        </button>
                       )}
                     </td>
                   );

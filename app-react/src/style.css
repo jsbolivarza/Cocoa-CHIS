@@ -1278,10 +1278,16 @@ optgroup option { font-weight: 400; color: var(--text); }
 .cmp-table-tools { display: flex; justify-content: flex-end; margin: 0 0 8px; }
 .cmp-table-tools .filter-chip[aria-pressed="true"] { border-color: var(--night); color: var(--night); font-weight: 600; }
 td.cmp-check { white-space: nowrap; }
+body.layout-wide table.compare-table td.cmp-check.is-open { white-space: normal; }
+/* Open: one chip per line, so the column keeps the width of its longest chip */
+td.cmp-check.is-open .chk-chip { display: block; width: fit-content; margin: 0 0 4px; }
 .chk-more {
-  display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 12px; font-weight: 600;
-  line-height: 1.5; color: var(--text-light); background: var(--card-alt); border: 1px solid #d5d8d2; cursor: help;
+  display: inline-block; min-width: 28px; min-height: 24px; padding: 1px 7px; border-radius: 999px;
+  font: inherit; font-size: 12px; font-weight: 600; line-height: 1.5; cursor: pointer;
+  color: var(--night); background: var(--card-alt); border: 1px solid #b9bdb5;
 }
+.chk-more:hover { border-color: var(--night); }
+.chk-more:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
 .chk-chip {
   display: inline-block; margin: 1px 4px 1px 0; padding: 1px 8px; border-radius: 999px;
   font-size: 12px; font-weight: 600; line-height: 1.5; white-space: nowrap;

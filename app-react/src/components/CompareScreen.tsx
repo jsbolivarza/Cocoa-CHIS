@@ -582,13 +582,21 @@ export function CompareScreen() {
                     {s.producer || t("unnamed_household", lang)}
                   </button>
                 </td>
-                <td className="cmp-check">
-                  {(reasons.get(s.id) ?? []).map((r) => (
-                    <span key={r} className={`chk-chip chk-${r}`}>
-                      {t(`chk_${r}`, lang)}
-                    </span>
-                  ))}
-                </td>
+                {(() => {
+                  // One chip and "+n" keeps the column narrow and the row on one
+                  // line (JB 07.12.26); value checks first, all reasons on hover.
+                  const all = reasons.get(s.id) ?? [];
+                  const ordered = [...all.filter((r) => !PROCESS_REASONS.has(r)), ...all.filter((r) => PROCESS_REASONS.has(r))];
+                  const labels = ordered.map((r) => t(`chk_${r}`, lang));
+                  return (
+                    <td className="cmp-check" title={labels.join(", ")}>
+                      {ordered[0] && <span className={`chk-chip chk-${ordered[0]}`}>{labels[0]}</span>}
+                      {ordered.length > 1 && (
+                        <span className="chk-more" aria-label={labels.slice(1).join(", ")}>+{ordered.length - 1}</span>
+                      )}
+                    </td>
+                  );
+                })()}
                 {cols.slice(1).map((c) => {
                   if (c.key === "cmp_units") return <td key={c.key}>{(s.currency || "—") + " / " + (s.areaUnit || "—")}</td>;
                   const v = c.value(s);

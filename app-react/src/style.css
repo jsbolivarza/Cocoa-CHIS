@@ -1277,7 +1277,11 @@ optgroup option { font-weight: 400; color: var(--text); }
 .value-filter .vf-unit { font-size: 0.78rem; font-weight: 600; color: rgba(255, 255, 255, 0.85); }
 .cmp-table-tools { display: flex; justify-content: flex-end; margin: 0 0 8px; }
 .cmp-table-tools .filter-chip[aria-pressed="true"] { border-color: var(--night); color: var(--night); font-weight: 600; }
-td.cmp-check { min-width: 150px; white-space: normal; }
+td.cmp-check { white-space: nowrap; }
+.chk-more {
+  display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  line-height: 1.5; color: var(--text-light); background: var(--card-alt); border: 1px solid #d5d8d2; cursor: help;
+}
 .chk-chip {
   display: inline-block; margin: 1px 4px 1px 0; padding: 1px 8px; border-radius: 999px;
   font-size: 12px; font-weight: 600; line-height: 1.5; white-space: nowrap;

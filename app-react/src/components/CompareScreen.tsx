@@ -416,8 +416,10 @@ export function CompareScreen() {
       (!effective.season || s.season === effective.season) &&
       valueFilters.every((vf) => passesValueFilter(s, vf))
   );
-  // Checks confirmed with the farmer (values unchanged since) leave the list.
-  const confirmed = new Map(summaries.map((s) => [s.id, records[s.id] ? validConfirmations(records[s.id], s) : new Map<string, ConfirmedCheck>()]));
+  // A price below the official price confirmed with the farmer (values
+  // unchanged since) leaves the list: it goes to compliance. Other checks
+  // can't be confirmed; they stay until the data is corrected (JB 09.12.26).
+  const confirmed = new Map(summaries.map((s) => [s.id, records[s.id] ? validConfirmations(records[s.id]) : new Map<string, ConfirmedCheck>()]));
   const isOpenCheck = (id: string, r: CheckReason) => !PROCESS_REASONS.has(r) && !confirmed.get(id)?.has(r);
   const toCheck = filtered.filter((s) => (reasons.get(s.id) ?? []).some((r) => isOpenCheck(s.id, r)));
   const list = view === "check" ? toCheck : filtered;
@@ -635,7 +637,7 @@ export function CompareScreen() {
                   // line; "+n" opens all of them in the row (JB 07.12.26: hover
                   // was too slow, and touch screens have none). Value checks first.
                   // Order: open value checks, confirmed ones, then process chips.
-                  // Value chips open the confirm dialog (JB 09.12.26).
+                  // Only "below official price" opens the confirm dialog (JB 09.12.26).
                   const all = reasons.get(s.id) ?? [];
                   const done = confirmed.get(s.id);
                   const ordered = [
@@ -648,7 +650,7 @@ export function CompareScreen() {
                   return (
                     <td className={`cmp-check${open ? " is-open" : ""}`}>
                       {shown.map((r) =>
-                        PROCESS_REASONS.has(r) ? (
+                        !COMPLIANCE_CHECKS.has(r) ? (
                           <span key={r} className={`chk-chip chk-${r}`}>{t(`chk_${r}`, lang)}</span>
                         ) : (
                           <button
@@ -712,7 +714,6 @@ export function CompareScreen() {
       {confirming && records[confirming.id] && (
         <CheckConfirmDialog
           record={records[confirming.id]}
-          summary={compareSummary(records[confirming.id])}
           check={confirming.check}
           lang={lang}
           onClose={() => setConfirming(null)}
@@ -727,13 +728,11 @@ export function CompareScreen() {
    such, with its note ready to reuse. */
 function CheckConfirmDialog({
   record,
-  summary,
   check,
   lang,
   onClose,
 }: {
   record: HouseholdRecord;
-  summary: CompareSummary;
   check: CheckReason;
   lang: Lang;
   onClose: () => void;
@@ -741,11 +740,10 @@ function CheckConfirmDialog({
   const setConfirmedChecks = useAppStore((s) => s.setConfirmedChecks);
   const list = record.meta.confirmedChecks ?? [];
   const stored = list.find((c) => c.check === check);
-  const evidence = checkEvidence(check, record, summary);
+  const evidence = checkEvidence(check, record);
   const valid = stored && stored.evidence === evidence ? stored : null;
   const [note, setNote] = useState(stored?.note ?? "");
   const help = CHECK_INFO.find(([chips]) => chips.includes(check))?.[1];
-  const compliance = COMPLIANCE_CHECKS.has(check);
   const others = list.filter((c) => c.check !== check);
   const save = () => {
     setConfirmedChecks(record.meta.id, [...others, { check, note: note.trim(), at: new Date().toISOString(), evidence }]);
@@ -773,7 +771,7 @@ function CheckConfirmDialog({
               </strong>{" "}
               {valid.note}
             </p>
-            {compliance && <p className="chk-compliance">{t("chk_compliance_flag", lang)}</p>}
+            <p className="chk-compliance">{t("chk_compliance_flag", lang)}</p>
             <div className="modal-actions">
               <button type="button" className="btn" onClick={remove}>
                 {t("chk_unconfirm", lang)}
@@ -790,7 +788,7 @@ function CheckConfirmDialog({
               <span>{t("chk_note_label", lang)}</span>
               <textarea className="field" rows={3} value={note} onChange={(e) => setNote(e.target.value)} autoFocus />
             </label>
-            {compliance && <p className="field-hint">{t("chk_compliance_hint", lang)}</p>}
+            <p className="field-hint">{t("chk_compliance_hint", lang)}</p>
             <div className="modal-actions">
               <button type="button" className="btn" onClick={onClose}>
                 {t("btn_cancel", lang)}

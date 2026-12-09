@@ -208,11 +208,10 @@ select
   h.summary->>'unknown_fields' as unknown_fields,
   h.summary->>'record_updated_at' as record_updated_at,
   -- Added 09.12.26 (formatVersion 5), at the end so "create or replace" keeps
-  -- the existing columns: checks confirmed with the farmer, their notes, and
-  -- the confirmed ones compliance must follow up (e.g. below_official).
-  h.summary->>'confirmed_checks' as confirmed_checks,
-  h.summary->>'confirmed_check_notes' as confirmed_check_notes,
-  h.summary->>'compliance_flags' as compliance_flags
+  -- the existing columns: a price below the official price that the coach
+  -- confirmed with the farmer (below_official), for compliance, and the note.
+  h.summary->>'compliance_flags' as compliance_flags,
+  h.summary->>'compliance_notes' as compliance_notes
 from public.households_current h;
 
 -- ---------------------------------------------------------------------------

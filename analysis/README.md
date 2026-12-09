@@ -47,10 +47,10 @@ Useful columns: `producer_code` + `season` identify a farmer's season across
 devices; `farmer_id` only links seasons captured on the same tablet.
 `unknown_field_count` / `unknown_fields` list answers marked "Doesn't know"
 (they are blank in the value columns and count as 0 in the totals).
-`confirmed_checks` / `confirmed_check_notes` list the Compare checks the
-coach confirmed with the farmer as correct (only while the values are
-unchanged since); `compliance_flags` holds the confirmed ones compliance must
-follow up, for now `below_official` (sold below the official farmgate price).
+`compliance_flags` / `compliance_notes`: a price below the official farmgate
+price that the coach confirmed with the farmer as correct (`below_official`,
+with the coach's note). Not a data error: for compliance to follow up. Only
+counts while the prices are unchanged since the confirmation.
 
 ## 3. Connection details for Python, R and Power BI
 

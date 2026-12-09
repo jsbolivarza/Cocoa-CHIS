@@ -49,26 +49,37 @@ function recordChecks(rec: HouseholdRecord, s: CompareSummary): CheckReason[] {
   if (revenuesDone && !(s.cocoaVolume > 0)) r.push("no_sales");
   if (belowOfficialMonths(rec).length) r.push("below_official");
   if (revenuesDone && isFinite(s.netFarm) && s.netFarm < 0) r.push("farm_loss");
-  // Labour: cocoa days within all days, family days within what the working
-  // members can do, and family days only when someone works on the farm.
-  // Available family labour per month = the working members' % time on the
-  // farm x 31 days (JB 07.12.26, option A). Without any % time entered, the
-  // members count is the limit.
-  const { workingCount: workers, fte } = calcProfile(rec.profile);
-  const monthCap = Math.ceil((fte > 0 ? fte : workers) * DAYS_IN_MONTH);
-  const rows = rec.labour ?? [];
-  const familyDays = rows.reduce((t, m) => t + num(m.hhDays), 0);
-  const labourOdd =
-    rows.some(
-      (m) =>
-        num(m.hhDaysCocoa) > num(m.hhDays) ||
-        num(m.hiredDaysCocoa) > num(m.hiredDays) ||
-        (monthCap > 0 && num(m.hhDays) > monthCap)
-    ) ||
-    (profileDone && workers === 0 && familyDays > 0) ||
-    (done.includes("labour") && workers > 0 && familyDays === 0);
-  if (labourOdd) r.push("labour");
+  if (labourProblems(rec).length) r.push("labour");
   return r;
+}
+
+/** One reason the labour days don't add up, for the step-check message. */
+export type LabourProblem =
+  | { kind: "family_cocoa" | "hired_cocoa"; month: string; cocoa: number; all: number }
+  | { kind: "family_cap"; month: string; days: number; cap: number }
+  | { kind: "no_workers"; days: number }
+  | { kind: "no_family_days"; workers: number };
+
+/** Labour: cocoa days within all days, family days within what the working
+ *  members can do, and family days only when someone works on the farm.
+ *  Available family labour per month = the working members' % time on the
+ *  farm x 31 days (JB 07.12.26, option A). Without any % time entered, the
+ *  members count is the limit. */
+export function labourProblems(rec: HouseholdRecord): LabourProblem[] {
+  const done = rec.meta.completedSteps ?? [];
+  const { workingCount: workers, fte } = calcProfile(rec.profile);
+  const cap = Math.ceil((fte > 0 ? fte : workers) * DAYS_IN_MONTH);
+  const rows = rec.labour ?? [];
+  const out: LabourProblem[] = [];
+  rows.forEach((m) => {
+    if (num(m.hhDaysCocoa) > num(m.hhDays)) out.push({ kind: "family_cocoa", month: m.month, cocoa: num(m.hhDaysCocoa), all: num(m.hhDays) });
+    if (num(m.hiredDaysCocoa) > num(m.hiredDays)) out.push({ kind: "hired_cocoa", month: m.month, cocoa: num(m.hiredDaysCocoa), all: num(m.hiredDays) });
+    if (cap > 0 && num(m.hhDays) > cap) out.push({ kind: "family_cap", month: m.month, days: num(m.hhDays), cap });
+  });
+  const familyDays = rows.reduce((t, m) => t + num(m.hhDays), 0);
+  if (done.includes("profile") && workers === 0 && familyDays > 0) out.push({ kind: "no_workers", days: familyDays });
+  if (done.includes("labour") && workers > 0 && familyDays === 0) out.push({ kind: "no_family_days", workers });
+  return out;
 }
 
 /** Far from the middle of comparable households: above 3x or below a third
@@ -82,15 +93,36 @@ function median(vals: number[]): number {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
 
-function farFromMiddle(list: CompareSummary[], pick: (s: CompareSummary) => number, group: (s: CompareSummary) => string) {
+type Pick = (s: CompareSummary) => number;
+type Group = (s: CompareSummary) => string;
+/** The values compared for "unusual" and how households are grouped. */
+export const UNUSUAL: Record<"yield" | "price" | "cost", [Pick, Group]> = {
+  yield: [(s) => s.yieldPerArea, (s) => s.areaUnit + "|" + s.volumeUnit],
+  price: [(s) => s.pricePerKg, (s) => s.currency],
+  cost: [(s) => s.costPerKg, (s) => s.currency],
+};
+
+/** Median and count per group, only for groups of at least MIN_GROUP. */
+function groupMedians(list: CompareSummary[], pick: Pick, group: Group): Map<string, { median: number; n: number }> {
   const groups = new Map<string, number[]>();
   list.forEach((s) => {
     const v = pick(s);
     if (isFinite(v) && v > 0) groups.set(group(s), [...(groups.get(group(s)) ?? []), v]);
   });
-  const med = new Map([...groups].filter(([, v]) => v.length >= MIN_GROUP).map(([k, v]) => [k, median(v)]));
+  return new Map([...groups].filter(([, v]) => v.length >= MIN_GROUP).map(([k, v]) => [k, { median: median(v), n: v.length }]));
+}
+
+/** The household's value against the middle value it was compared with. */
+export function peerMedian(kind: keyof typeof UNUSUAL, list: CompareSummary[], s: CompareSummary): { value: number; median: number; n: number } | null {
+  const [pick, group] = UNUSUAL[kind];
+  const m = groupMedians(list, pick, group).get(group(s));
+  return m ? { value: pick(s), ...m } : null;
+}
+
+function farFromMiddle(list: CompareSummary[], pick: Pick, group: Group) {
+  const med = groupMedians(list, pick, group);
   return (s: CompareSummary) => {
-    const m = med.get(group(s));
+    const m = med.get(group(s))?.median;
     const v = pick(s);
     return m != null && isFinite(v) && v > 0 && (v > m * FAR || v < m / FAR);
   };
@@ -103,9 +135,9 @@ export function checkReasons(
   records: Record<string, HouseholdRecord>,
   pending: Set<string> | null
 ): Map<string, CheckReason[]> {
-  const oddYield = farFromMiddle(summaries, (s) => s.yieldPerArea, (s) => s.areaUnit + "|" + s.volumeUnit);
-  const oddPrice = farFromMiddle(summaries, (s) => s.pricePerKg, (s) => s.currency);
-  const oddCost = farFromMiddle(summaries, (s) => s.costPerKg, (s) => s.currency);
+  const oddYield = farFromMiddle(summaries, ...UNUSUAL.yield);
+  const oddPrice = farFromMiddle(summaries, ...UNUSUAL.price);
+  const oddCost = farFromMiddle(summaries, ...UNUSUAL.cost);
   const out = new Map<string, CheckReason[]>();
   summaries.forEach((s) => {
     const rec = records[s.id];
@@ -155,6 +187,10 @@ const STEP_CHECKS: Record<string, CheckReason[]> = {
 
 export interface StepIssue {
   reason: CheckReason;
+  /** Every household on the device as checked (for "unusual" medians). */
+  summaries: CompareSummary[];
+  /** This household, as if the step were complete. */
+  summary: CompareSummary;
   /** Answers marked "doesn't know" on this step (reason "unknowns"). */
   unknownPaths?: string[];
 }
@@ -168,9 +204,11 @@ export function stepIssues(tab: string, rec: HouseholdRecord, records: Record<st
   const all = { ...records, [rec.meta.id]: asDone };
   const own = STEP_CHECKS[tab] ?? [];
   const confirmed = validConfirmations(asDone);
-  const found = checkReasons(Object.values(all).map(compareSummary), all, null).get(rec.meta.id) ?? [];
-  const out: StepIssue[] = found.filter((r) => own.includes(r) && !confirmed.has(r)).map((reason) => ({ reason }));
+  const summaries = Object.values(all).map(compareSummary);
+  const summary = summaries.find((x) => x.id === rec.meta.id) ?? compareSummary(asDone);
+  const found = checkReasons(summaries, all, null).get(rec.meta.id) ?? [];
+  const out: StepIssue[] = found.filter((r) => own.includes(r) && !confirmed.has(r)).map((reason) => ({ reason, summaries, summary }));
   const unknownPaths = (rec.meta.unknownFields ?? []).filter((p) => p.startsWith(tab + "."));
-  if (unknownPaths.length) out.push({ reason: "unknowns", unknownPaths });
+  if (unknownPaths.length) out.push({ reason: "unknowns", summaries, summary, unknownPaths });
   return out;
 }

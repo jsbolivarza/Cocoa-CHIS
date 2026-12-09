@@ -1387,3 +1387,5 @@ button.chk-chip:focus-visible { outline: 2px solid var(--sky); outline-offset: 2
 .step-check-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .step-check-actions .btn { background: #fff; }
 .step-check-actions .btn-secondary { background: var(--tangerine); color: #fff; }
+.step-check-title { margin: 0 0 4px; font-size: 0.95rem; color: #5c3a00; }
+.step-check-todo { font-weight: 600; }

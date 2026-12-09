@@ -11,11 +11,11 @@
 
 import { useState } from "react";
 import { useAppStore } from "../store/appStore";
-import { t, optLabel, type Lang } from "../lib/i18n";
+import { t, type Lang } from "../lib/i18n";
 import { TABS } from "../lib/tabs";
-import { CHECK_INFO, stepIssues, type CheckReason, type StepIssue } from "../lib/checks";
+import { stepIssues, type CheckReason, type StepIssue } from "../lib/checks";
 import { belowOfficialRows } from "../lib/checkConfirm";
-import { fmt } from "../lib/format";
+import { checkMessage } from "../lib/checkMessages";
 import type { HouseholdRecord } from "../lib/dataModel";
 import { StepIcon } from "./StepIcon";
 import { CheckConfirmDialog } from "./CheckConfirmDialog";
@@ -29,23 +29,21 @@ function goToField(path: string) {
 }
 
 function IssueRow({ issue, record, lang, onConfirm }: { issue: StepIssue; record: HouseholdRecord; lang: Lang; onConfirm: (r: CheckReason) => void }) {
-  const help = CHECK_INFO.find(([chips]) => chips.includes(issue.reason))?.[1];
   const below = issue.reason === "below_official" ? belowOfficialRows(record) : [];
   const firstPath = below.length ? `revenues.cocoaSales.${below[0].idx}.price` : issue.unknownPaths?.[0];
+  const m = checkMessage(issue, record, lang);
   return (
     <li className="step-check">
-      <span className={`chk-chip chk-${issue.reason}`}>{t(`chk_${issue.reason}`, lang)}</span>
-      {issue.unknownPaths && <span className="step-check-count"> ({issue.unknownPaths.length})</span>}
-      {help && <p className="step-check-help">{t(help, lang)}</p>}
-      {below.length > 0 && (
+      <h4 className="step-check-title">{t(`chk_${issue.reason}`, lang)}</h4>
+      <p className="step-check-help">{m.what}</p>
+      {m.lines.length > 0 && (
         <ul className="step-check-months">
-          {below.map((b) => (
-            <li key={b.idx}>
-              {optLabel("months", b.month, lang)}: {fmt(b.price)} · {t("chk_official_price", lang)} {fmt(b.official)}
-            </li>
+          {m.lines.map((l, i) => (
+            <li key={i}>{l}</li>
           ))}
         </ul>
       )}
+      {m.todo && <p className="step-check-help step-check-todo">{m.todo}</p>}
       <div className="step-check-actions">
         {firstPath && (
           <button type="button" className="btn" onClick={() => goToField(firstPath)}>

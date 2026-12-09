@@ -206,7 +206,13 @@ select
   (h.summary->>'consent_release_buyers')::boolean as consent_release_buyers,
   nullif(h.summary->>'unknown_field_count', '')::numeric as unknown_field_count,
   h.summary->>'unknown_fields' as unknown_fields,
-  h.summary->>'record_updated_at' as record_updated_at
+  h.summary->>'record_updated_at' as record_updated_at,
+  -- Added 09.12.26 (formatVersion 5), at the end so "create or replace" keeps
+  -- the existing columns: checks confirmed with the farmer, their notes, and
+  -- the confirmed ones compliance must follow up (e.g. below_official).
+  h.summary->>'confirmed_checks' as confirmed_checks,
+  h.summary->>'confirmed_check_notes' as confirmed_check_notes,
+  h.summary->>'compliance_flags' as compliance_flags
 from public.households_current h;
 
 -- ---------------------------------------------------------------------------

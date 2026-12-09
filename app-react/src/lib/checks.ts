@@ -1,8 +1,9 @@
 /* checks.ts
    "Needs checking" reasons for the Compare screen (07.12.26, critique 3:
-   Compare is the coach's data-quality tool first). Display only: nothing is
-   saved, no field or calculation changes. The limits are placeholders until
-   the validation proposal is decided. */
+   Compare is the coach's data-quality tool first). No field or calculation
+   changes; a check confirmed with the farmer (checkConfirm.ts) leaves the
+   list. The limits are placeholders until the validation proposal is
+   decided. */
 
 import { useEffect, useState } from "react";
 import type { HouseholdRecord } from "./dataModel";
@@ -10,7 +11,7 @@ import type { CompareSummary } from "./compare";
 import { recordProgress } from "./recordProgress";
 import { syncConfigured, syncStatus } from "./sync";
 import { calcProfile, num } from "./calc";
-import { isKg, officialPrice } from "./officialPrices";
+import { belowOfficialMonths } from "./checkConfirm";
 
 /** Reasons about how the record was captured: shown as chips, but they don't
  *  put a household on the Needs checking list (JB 07.12.26: with real data
@@ -35,14 +36,7 @@ function recordChecks(rec: HouseholdRecord, s: CompareSummary): CheckReason[] {
   const revenuesDone = done.includes("revenues");
   if (profileDone && !(s.cocoaArea > 0)) r.push("no_area");
   if (revenuesDone && !(s.cocoaVolume > 0)) r.push("no_sales");
-  if (isKg(rec.meta.volumeUnit)) {
-    const below = (rec.revenues.cocoaSales ?? []).some((m) => {
-      const ref = officialPrice(rec.meta.currencyUnit, rec.meta.season, m.month);
-      const p = num(m.price);
-      return ref != null && num(m.volume) > 0 && p > 0 && p < ref;
-    });
-    if (below) r.push("below_official");
-  }
+  if (belowOfficialMonths(rec).length) r.push("below_official");
   if (revenuesDone && isFinite(s.netFarm) && s.netFarm < 0) r.push("farm_loss");
   // Labour: cocoa days within all days, family days within what the working
   // members can do, and family days only when someone works on the farm.

@@ -285,6 +285,22 @@ export interface RecordMeta {
    *  as before. The list is what tells "doesn't know" apart from "not asked"
    *  or "zero" in the exports. */
   unknownFields: string[];
+  /** Checks (Compare, lib/checks.ts) the coach confirmed with the farmer as
+   *  correct, e.g. a price really paid below the official price (JB 09.12.26).
+   *  Not carried to a new season. */
+  confirmedChecks: ConfirmedCheck[];
+}
+
+export interface ConfirmedCheck {
+  /** A CheckReason key, e.g. "below_official". */
+  check: string;
+  /** What the farmer confirmed; required. */
+  note: string;
+  /** ISO time of the confirmation. */
+  at: string;
+  /** The values the check looked at when it was confirmed (checkConfirm.ts).
+   *  When they change, the confirmation no longer counts and the check returns. */
+  evidence: string;
 }
 
 export interface ConsentData {
@@ -391,7 +407,7 @@ export function emptyRecord(linkTo?: HouseholdRecord): HouseholdRecord {
   return {
     meta: {
       id,
-      formatVersion: 4,
+      formatVersion: 5,
       language: "en",
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
@@ -402,6 +418,7 @@ export function emptyRecord(linkTo?: HouseholdRecord): HouseholdRecord {
       farmerId: linkTo?.meta.farmerId ?? id,
       season: "",
       unknownFields: linkTo ? carriedUnknownFields(linkTo) : [],
+      confirmedChecks: [],
     },
     consent: {
       respondentName: "", date: "",
@@ -528,6 +545,8 @@ export function normalizeRecord(record: HouseholdRecord): HouseholdRecord {
   if (!record.meta.farmerId) record.meta.farmerId = record.meta.id;
   if (record.meta.season == null) record.meta.season = "";
   if (!Array.isArray(record.meta.unknownFields)) record.meta.unknownFields = [];
+  // formatVersion 5: checks confirmed with the farmer.
+  if (!Array.isArray(record.meta.confirmedChecks)) record.meta.confirmedChecks = [];
   // formatVersion 4: service lines 2 and 3 on every labour month.
   if (Array.isArray(record.labour)) {
     record.labour.forEach((row) => {

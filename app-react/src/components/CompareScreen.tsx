@@ -8,6 +8,8 @@ import { compareSummary, type CompareSummary } from "../lib/compare";
 import { fmt, fmtDec, columnDecimals } from "../lib/format";
 import { CompareDistribution, MONEY, MONEY_TOTAL } from "./CompareDistribution";
 import { checkReasons, usePendingUploads, PROCESS_REASONS, type CheckReason } from "../lib/checks";
+import { checkEvidence, COMPLIANCE_CHECKS, validConfirmations } from "../lib/checkConfirm";
+import type { ConfirmedCheck, HouseholdRecord } from "../lib/dataModel";
 import { useMediaQuery } from "../lib/useMediaQuery";
 import { PHONE_QUERY, SIDE_PANEL_QUERY } from "../lib/layout";
 
@@ -327,6 +329,8 @@ export function CompareScreen() {
   /** Household whose check chips are all shown (one row at a time). */
   const [checksOpen, setChecksOpen] = useState<string | null>(null);
   const [checkInfo, setCheckInfo] = useState(false);
+  /** The check chip whose confirm dialog is open. */
+  const [confirming, setConfirming] = useState<{ id: string; check: CheckReason } | null>(null);
   const pending = usePendingUploads(records);
   const isPhone = useMediaQuery(PHONE_QUERY);
   // Landscape iPad and laptop: chart in a side panel beside the table (JB);
@@ -412,7 +416,10 @@ export function CompareScreen() {
       (!effective.season || s.season === effective.season) &&
       valueFilters.every((vf) => passesValueFilter(s, vf))
   );
-  const toCheck = filtered.filter((s) => (reasons.get(s.id) ?? []).some((r) => !PROCESS_REASONS.has(r)));
+  // Checks confirmed with the farmer (values unchanged since) leave the list.
+  const confirmed = new Map(summaries.map((s) => [s.id, records[s.id] ? validConfirmations(records[s.id], s) : new Map<string, ConfirmedCheck>()]));
+  const isOpenCheck = (id: string, r: CheckReason) => !PROCESS_REASONS.has(r) && !confirmed.get(id)?.has(r);
+  const toCheck = filtered.filter((s) => (reasons.get(s.id) ?? []).some((r) => isOpenCheck(s.id, r)));
   const list = view === "check" ? toCheck : filtered;
 
   const setFilter = (key: keyof Filters, value: string) => setFilters((f) => ({ ...f, [key]: value }));
@@ -627,15 +634,35 @@ export function CompareScreen() {
                   // One chip and "+n" keeps the column narrow and the row on one
                   // line; "+n" opens all of them in the row (JB 07.12.26: hover
                   // was too slow, and touch screens have none). Value checks first.
+                  // Order: open value checks, confirmed ones, then process chips.
+                  // Value chips open the confirm dialog (JB 09.12.26).
                   const all = reasons.get(s.id) ?? [];
-                  const ordered = [...all.filter((r) => !PROCESS_REASONS.has(r)), ...all.filter((r) => PROCESS_REASONS.has(r))];
+                  const done = confirmed.get(s.id);
+                  const ordered = [
+                    ...all.filter((r) => isOpenCheck(s.id, r)),
+                    ...all.filter((r) => done?.has(r)),
+                    ...all.filter((r) => PROCESS_REASONS.has(r)),
+                  ];
                   const open = checksOpen === s.id;
                   const shown = open ? ordered : ordered.slice(0, 1);
                   return (
                     <td className={`cmp-check${open ? " is-open" : ""}`}>
-                      {shown.map((r) => (
-                        <span key={r} className={`chk-chip chk-${r}`}>{t(`chk_${r}`, lang)}</span>
-                      ))}
+                      {shown.map((r) =>
+                        PROCESS_REASONS.has(r) ? (
+                          <span key={r} className={`chk-chip chk-${r}`}>{t(`chk_${r}`, lang)}</span>
+                        ) : (
+                          <button
+                            key={r}
+                            type="button"
+                            className={`chk-chip chk-${r}${done?.has(r) ? " is-confirmed" : ""}`}
+                            onClick={() => setConfirming({ id: s.id, check: r })}
+                          >
+                            {done?.has(r) && <span aria-hidden="true">✓ </span>}
+                            {t(`chk_${r}`, lang)}
+                            {done?.has(r) && <span className="visually-hidden"> ({t("chk_confirmed", lang)})</span>}
+                          </button>
+                        )
+                      )}
                       {ordered.length > 1 && (
                         <button
                           type="button"
@@ -682,6 +709,99 @@ export function CompareScreen() {
       </div>
       </div>
       <p className="section-help wide-only">{t("cmp_gap_help", lang)}</p>
+      {confirming && records[confirming.id] && (
+        <CheckConfirmDialog
+          record={records[confirming.id]}
+          summary={compareSummary(records[confirming.id])}
+          check={confirming.check}
+          lang={lang}
+          onClose={() => setConfirming(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+/* Confirm a check with the farmer (JB 09.12.26): a required note, saved in
+   the record. A confirmation whose values have changed since is shown as
+   such, with its note ready to reuse. */
+function CheckConfirmDialog({
+  record,
+  summary,
+  check,
+  lang,
+  onClose,
+}: {
+  record: HouseholdRecord;
+  summary: CompareSummary;
+  check: CheckReason;
+  lang: Lang;
+  onClose: () => void;
+}) {
+  const setConfirmedChecks = useAppStore((s) => s.setConfirmedChecks);
+  const list = record.meta.confirmedChecks ?? [];
+  const stored = list.find((c) => c.check === check);
+  const evidence = checkEvidence(check, record, summary);
+  const valid = stored && stored.evidence === evidence ? stored : null;
+  const [note, setNote] = useState(stored?.note ?? "");
+  const help = CHECK_INFO.find(([chips]) => chips.includes(check))?.[1];
+  const compliance = COMPLIANCE_CHECKS.has(check);
+  const others = list.filter((c) => c.check !== check);
+  const save = () => {
+    setConfirmedChecks(record.meta.id, [...others, { check, note: note.trim(), at: new Date().toISOString(), evidence }]);
+    onClose();
+  };
+  const remove = () => {
+    setConfirmedChecks(record.meta.id, others);
+    onClose();
+  };
+  const date = (iso: string) => {
+    const d = new Date(iso);
+    return isNaN(d.getTime()) ? "" : d.toLocaleDateString("de-CH", { day: "2-digit", month: "2-digit", year: "2-digit" });
+  };
+  return (
+    <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal-box chk-confirm" role="dialog" aria-modal="true" aria-labelledby="chk-confirm-title">
+        <h3 id="chk-confirm-title">{t(`chk_${check}`, lang)}</h3>
+        <p className="field-hint">{record.profile.producerName || t("unnamed_household", lang)}</p>
+        {help && <p>{t(help, lang)}</p>}
+        {valid ? (
+          <>
+            <p>
+              <strong>
+                {t("chk_confirmed_on", lang)} {date(valid.at)}:
+              </strong>{" "}
+              {valid.note}
+            </p>
+            {compliance && <p className="chk-compliance">{t("chk_compliance_flag", lang)}</p>}
+            <div className="modal-actions">
+              <button type="button" className="btn" onClick={remove}>
+                {t("chk_unconfirm", lang)}
+              </button>
+              <button type="button" className="btn" onClick={onClose}>
+                {t("chk_close", lang)}
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            {stored && <p className="chk-compliance">{t("chk_changed_since", lang)}</p>}
+            <label className="chk-note">
+              <span>{t("chk_note_label", lang)}</span>
+              <textarea className="field" rows={3} value={note} onChange={(e) => setNote(e.target.value)} autoFocus />
+            </label>
+            {compliance && <p className="field-hint">{t("chk_compliance_hint", lang)}</p>}
+            <div className="modal-actions">
+              <button type="button" className="btn" onClick={onClose}>
+                {t("btn_cancel", lang)}
+              </button>
+              <button type="button" className="btn btn-secondary" disabled={!note.trim()} onClick={save}>
+                {t("chk_confirm_btn", lang)}
+              </button>
+            </div>
+          </>
+        )}
+      </div>
     </div>
   );
 }

@@ -1358,9 +1358,6 @@ table.data-table.labour-compact td .num-wrap, table.data-table.labour-compact td
 }
 
 /* ---------- Checks confirmed with the farmer (09.12.26) ---------- */
-button.chk-chip { font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
-button.chk-chip:hover { border-color: var(--night); }
-button.chk-chip:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
 .chk-chip.is-confirmed, .chk-chip.is-confirmed[class*="chk-"] { background: var(--card-alt); border-color: #d5d8d2; color: #4a4f47; }
 .chk-confirm { max-width: 440px; }
 .chk-confirm h3 { margin: 0 0 2px; color: var(--night); }

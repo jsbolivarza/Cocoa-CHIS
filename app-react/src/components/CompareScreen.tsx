@@ -8,9 +8,8 @@ import { compareSummary, type CompareSummary } from "../lib/compare";
 import { fmt, fmtDec, columnDecimals } from "../lib/format";
 import { CompareDistribution, MONEY, MONEY_TOTAL } from "./CompareDistribution";
 import { checkReasons, usePendingUploads, PROCESS_REASONS, CHECK_INFO, type CheckReason } from "../lib/checks";
-import { COMPLIANCE_CHECKS, validConfirmations } from "../lib/checkConfirm";
+import { validConfirmations } from "../lib/checkConfirm";
 import type { ConfirmedCheck } from "../lib/dataModel";
-import { CheckConfirmDialog } from "./CheckConfirmDialog";
 import { useMediaQuery } from "../lib/useMediaQuery";
 import { PHONE_QUERY, SIDE_PANEL_QUERY } from "../lib/layout";
 
@@ -326,8 +325,6 @@ export function CompareScreen() {
   /** Household whose check chips are all shown (one row at a time). */
   const [checksOpen, setChecksOpen] = useState<string | null>(null);
   const [checkInfo, setCheckInfo] = useState(false);
-  /** The check chip whose confirm dialog is open. */
-  const [confirming, setConfirming] = useState<{ id: string; check: CheckReason } | null>(null);
   const pending = usePendingUploads(records);
   const isPhone = useMediaQuery(PHONE_QUERY);
   // Landscape iPad and laptop: chart in a side panel beside the table (JB);
@@ -671,22 +668,19 @@ export function CompareScreen() {
                   const shown = open ? ordered : ordered.slice(0, 1);
                   return (
                     <td className={`cmp-check${open ? " is-open" : ""}`}>
-                      {shown.map((r) =>
-                        !COMPLIANCE_CHECKS.has(r) ? (
-                          <span key={r} className={`chk-chip chk-${r}`}>{t(`chk_${r}`, lang)}</span>
-                        ) : (
-                          <button
-                            key={r}
-                            type="button"
-                            className={`chk-chip chk-${r}${done?.has(r) ? " is-confirmed" : ""}`}
-                            onClick={() => setConfirming({ id: s.id, check: r })}
-                          >
-                            {done?.has(r) && <span aria-hidden="true">✓ </span>}
+                      {/* Labels only: a price below the official price is confirmed on
+                          the Revenues step (Mark as complete), with the farmer (JB 09.12.26).
+                          A confirmed one shows grey with a tick and its note on hover. */}
+                      {shown.map((r) => {
+                        const c = done?.get(r);
+                        return (
+                          <span key={r} className={`chk-chip chk-${r}${c ? " is-confirmed" : ""}`} title={c ? c.note : undefined}>
+                            {c && <span aria-hidden="true">✓ </span>}
                             {t(`chk_${r}`, lang)}
-                            {done?.has(r) && <span className="visually-hidden"> ({t("chk_confirmed", lang)})</span>}
-                          </button>
-                        )
-                      )}
+                            {c && <span className="visually-hidden"> ({t("chk_confirmed", lang)}: {c.note})</span>}
+                          </span>
+                        );
+                      })}
                       {ordered.length > 1 && (
                         <button
                           type="button"
@@ -733,14 +727,6 @@ export function CompareScreen() {
       </div>
       </div>
       <p className="section-help wide-only">{t("cmp_gap_help", lang)}</p>
-      {confirming && records[confirming.id] && (
-        <CheckConfirmDialog
-          record={records[confirming.id]}
-          check={confirming.check}
-          lang={lang}
-          onClose={() => setConfirming(null)}
-        />
-      )}
     </div>
   );
 }

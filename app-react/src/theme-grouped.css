@@ -25,6 +25,7 @@ body.theme-grouped .panel,
 body.theme-grouped .hub-card,
 body.theme-grouped .wf-card,
 body.theme-grouped .ls-table,
+body.theme-grouped .step-checks,
 body.theme-grouped .ph-card,
 body.theme-grouped .hh-flow {
   background: var(--g-card); border: 0; border-radius: var(--g-r); box-shadow: none;

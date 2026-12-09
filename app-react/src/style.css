@@ -1371,18 +1371,21 @@ table.data-table.labour-compact td .num-wrap, table.data-table.labour-compact td
 /* ---------- Step checks on "Mark as complete" (09.12.26) ---------- */
 .step-checks {
   margin: 0 0 14px; padding: 14px 16px; border-radius: 12px;
-  background: #fffaeb; border: 1px solid #f0b429;
+  background: var(--card); border: 1px solid var(--border);
 }
-.step-checks h3 { margin: 0 0 10px; font-size: 1rem; color: #5c3a00; }
+/* White like the other groups; amber only as the dot before each check
+   (the season card's "check with farmer" dot, JB 09.12.26). */
+.step-checks h3 { margin: 0 0 10px; font-size: 1rem; color: var(--night); }
 .step-checks > ul { list-style: none; margin: 0 0 12px; padding: 0; }
-.step-check { padding: 10px 0; border-top: 1px solid #f3d58a; }
+.step-check { padding: 10px 0; border-top: 1px solid var(--border); }
 .step-check:first-child { border-top: 0; padding-top: 0; }
 .step-check .chk-chip { background: #fff; }
-.step-check-count { font-size: 0.85rem; font-weight: 600; color: #5c3a00; }
+.step-check-count { font-size: 0.85rem; font-weight: 600; color: var(--night); }
 .step-check-help { margin: 6px 0; font-size: 0.9rem; line-height: 1.45; color: var(--text); }
 .step-check-months { margin: 0 0 8px; padding-left: 18px; font-size: 0.9rem; color: var(--text); }
 .step-check-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .step-check-actions .btn { background: #fff; }
 .step-check-actions .btn-secondary { background: var(--tangerine); color: #fff; }
-.step-check-title { margin: 0 0 4px; font-size: 0.95rem; color: #5c3a00; }
+.step-check-title { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 0.95rem; color: var(--night); }
+.step-check-title::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 999px; background: #f0b429; }
 .step-check-todo { font-weight: 600; }

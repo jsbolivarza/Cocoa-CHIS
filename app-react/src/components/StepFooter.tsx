@@ -29,6 +29,22 @@ function goToField(path: string) {
   if (!el.disabled) el.focus({ preventScroll: true });
 }
 
+/** On Profile the labour check is one line pointing to the Labour step, where
+ *  the months are listed (JB 09.12.26): Profile holds only the members. */
+function LabourOnProfile({ lang, onGo }: { lang: Lang; onGo: () => void }) {
+  return (
+    <li className="step-check">
+      <h4 className="step-check-title">{t("chk_labour", lang)}</h4>
+      <p className="step-check-help">{t("msg_labour_profile", lang)}</p>
+      <div className="step-check-actions">
+        <button type="button" className="btn" onClick={onGo}>
+          {t("step_go_to_labour", lang)}
+        </button>
+      </div>
+    </li>
+  );
+}
+
 function IssueRow({ issue, record, lang, onConfirm }: { issue: StepIssue; record: HouseholdRecord; lang: Lang; onConfirm: (r: CheckReason) => void }) {
   const below = issue.reason === "below_official" ? belowOfficialRows(record) : [];
   const ims = issue.reason === "area_ims" ? imsComparisons(record).find((c) => c.over) : undefined;
@@ -100,9 +116,13 @@ export function StepFooter() {
           <h3 id="step-checks-title">{t(issues.length ? "step_checks_title" : "step_checks_none", currentLang)}</h3>
           {issues.length > 0 && (
             <ul>
-              {issues.map((i) => (
-                <IssueRow key={i.reason} issue={i} record={record} lang={currentLang} onConfirm={setConfirming} />
-              ))}
+              {issues.map((i) =>
+                currentTab === "profile" && i.reason === "labour" ? (
+                  <LabourOnProfile key={i.reason} lang={currentLang} onGo={() => switchTab("labour")} />
+                ) : (
+                  <IssueRow key={i.reason} issue={i} record={record} lang={currentLang} onConfirm={setConfirming} />
+                )
+              )}
             </ul>
           )}
           <div className="step-check-actions">

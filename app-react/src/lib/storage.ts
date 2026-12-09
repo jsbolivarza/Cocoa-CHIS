@@ -15,6 +15,7 @@ import Dexie, { type Table } from "dexie";
 import type { HouseholdRecord } from "./dataModel";
 import { normalizeRecord, generateRecordId } from "./dataModel";
 import { calcResults } from "./calc";
+import { validConfirmations } from "./checkConfirm";
 
 /** One cooperative member from an imported roster CSV. producerCode is the
  *  key: it's the identifier the roster exists to standardize. */
@@ -491,6 +492,12 @@ export function csvRowForRecord(record: HouseholdRecord): [string, unknown][] {
   const unknown = record.meta.unknownFields || [];
   push("unknown_field_count", unknown.length);
   push("unknown_fields", unknown.join("; "));
+  // Checks the coach confirmed with the farmer as correct, for compliance to
+  // follow up (only "below_official" can be confirmed; counted only while the
+  // prices are unchanged since).
+  const confirmed = [...validConfirmations(record).values()];
+  push("compliance_flags", confirmed.map((x) => x.check).join("; "));
+  push("compliance_notes", confirmed.map((x) => x.note.replace(/[\r\n;]+/g, " ")).join("; "));
   push("record_updated_at", record.meta.updatedAt);
 
   return cols;

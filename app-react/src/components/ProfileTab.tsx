@@ -4,7 +4,8 @@
 import { useState, type ReactNode } from "react";
 import { useAppStore } from "../store/appStore";
 import { t, type Lang } from "../lib/i18n";
-import { calcProfile, num } from "../lib/calc";
+import { FarmerChip } from "./CheckChip";
+import { calcProfile } from "../lib/calc";
 import { fmt } from "../lib/format";
 import { findPotentialDuplicate } from "../lib/duplicates";
 import { seasonOptionsWithCurrent } from "../lib/seasons";
@@ -12,6 +13,7 @@ import { TextField, NumberField, SelectField } from "./fields";
 import { KpiCard, StatBox } from "./Kpi";
 import { DataTable } from "./DataTable";
 import { findRosterEntry } from "../lib/roster";
+import { imsComparisons, type ImsComparison } from "../lib/imsArea";
 
 /** Member code. Plain text until a roster is imported (Settings); then the
  *  roster's codes are offered as suggestions, and picking a code fills in
@@ -55,30 +57,20 @@ function ProducerCodeField({ value }: { value: string }) {
 
 /** Farmer-reported area (sum of plots) against the IMS figure typed above,
  *  as one short note for the callout: "IMS 2 acre · +150 %", with the
- *  amber "check with farmer" chip above the limit. Limits from the
- *  validation proposal (placeholders): 10 % when both sides are measured,
- *  25 % when either is estimated. Nothing is blocked or saved. */
-function imsNote(
-  farmer: number,
-  imsRaw: unknown,
-  bothMeasured: boolean,
-  unknown: boolean,
-  unit: string,
-  lang: Lang,
-): ReactNode {
-  if (unknown || imsRaw === "" || imsRaw == null) return null;
-  const ims = num(imsRaw);
-  if (!ims || !farmer) return null;
-  const share = (farmer - ims) / ims;
-  const pct = Math.round(share * 100);
-  const check = Math.abs(share) > (bothMeasured ? 0.1 : 0.25);
+ *  amber "check with farmer" chip above the limit (rule in lib/imsArea.ts,
+ *  also a step check since 09.12.26). Nothing is blocked or saved. */
+function imsNote(c: ImsComparison | undefined, unit: string, lang: Lang): ReactNode {
+  if (!c) return null;
+  const { ims } = c;
+  const pct = Math.round(c.share * 100);
+  const check = c.over;
   return (
     <>
       <span>
         IMS {fmt(ims)} {unit}
         {pct !== 0 ? ` · ${pct > 0 ? "+" : "−"}${Math.abs(pct)} %` : ""}
       </span>
-      {check && <span className="check-chip">{t("hub_check", lang)}</span>}
+      {check && <FarmerChip lang={lang} />}
     </>
   );
 }
@@ -94,13 +86,7 @@ export function ProfileTab() {
   const p = record.profile;
   const res = calcProfile(p);
   const area = record.meta.areaUnit;
-  // For the IMS comparison: "measured" only if the IMS figure and every plot
-  // it is compared with were measured; one estimate loosens the limit.
-  const unknown = new Set(record.meta.unknownFields || []);
-  const plotsMeasured = (rows: typeof p.plots) => rows.every((r) => r.area === "" || r.measured === "measured");
-  const cocoaPlots = (p.plots || []).filter((r) => r.crop === "cocoa" || r.crop === "cocoa_intercropped");
-  const cocoaMeasured = p.cocoaAreaImsMeasured === "measured" && plotsMeasured(cocoaPlots);
-  const farmMeasured = p.totalFarmAreaImsMeasured === "measured" && plotsMeasured(p.plots || []);
+  const ims = imsComparisons(record);
   const duplicate = findPotentialDuplicate(records, record);
   const showDuplicateWarning = duplicate && duplicate.farmerId !== dismissedFarmerId;
   const codeNotInRoster = roster.length > 0 && p.producerCode.trim() !== "" && !findRosterEntry(roster, p.producerCode);
@@ -255,7 +241,7 @@ export function ProfileTab() {
           value={res.totalCocoaArea}
           lang={lang}
           unit={area}
-          note={imsNote(res.totalCocoaArea, p.cocoaAreaIms, cocoaMeasured, unknown.has("profile.cocoaAreaIms"), area, lang)}
+          note={imsNote(ims.find((c) => c.which === "cocoa"), area, lang)}
         />
         <KpiCard accent="eggplant" labelKey="total_cult_area" value={res.totalCultArea} lang={lang} unit={area} />
         <KpiCard
@@ -264,7 +250,7 @@ export function ProfileTab() {
           value={res.totalFarmAreaFarmer}
           lang={lang}
           unit={area}
-          note={imsNote(res.totalFarmAreaFarmer, p.totalFarmAreaIms, farmMeasured, unknown.has("profile.totalFarmAreaIms"), area, lang)}
+          note={imsNote(ims.find((c) => c.which === "farm"), area, lang)}
         />
       </div>
       <div className="stat-row">

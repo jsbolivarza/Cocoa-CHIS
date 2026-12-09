@@ -307,11 +307,6 @@ table.data-table .computed-cell { font-weight: 700; color: var(--night); backgro
 }
 .stat-note { font-weight: 500; color: var(--text-light); }
 .kpi-note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 6px; font-size: 13px; color: var(--text-light); }
-/* Amber "check with farmer": the same shared amber as "needs attention". */
-.check-chip {
-  display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
-  background: #fffaeb; border: 1.5px solid #f0b429; color: #5c3a00;
-}
 .stat-box { min-width: 100px; }
 .stat-label {
   font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.05em;
@@ -1193,7 +1188,6 @@ header.app-header.ph-head .brand { margin: 0; }
 .sc-value.negative { color: #b42318; }
 .sc-prev { font-size: 12px; color: var(--text-light); font-variant-numeric: tabular-nums; }
 .sc-change { font-size: 13px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; margin-top: 2px; }
-.sc-change .check-chip { font-size: 12px; }
 .sc-flat { color: var(--text-light); font-weight: 500; }
 
 /* Settings language picker: three equal segments with full names. */
@@ -1300,22 +1294,24 @@ optgroup option { font-weight: 400; color: var(--text); }
 td.cmp-check { white-space: nowrap; }
 body.layout-wide table.compare-table td.cmp-check.is-open { white-space: normal; }
 /* Open: one chip per line, so the column keeps the width of its longest chip */
-td.cmp-check.is-open .chk-chip { display: block; width: fit-content; margin: 0 0 4px; }
+td.cmp-check.is-open .chk-chip, td.cmp-check.is-open .chk-confirmed-wrap { display: flex; width: fit-content; margin: 0 0 4px; }
+td.cmp-check.is-open .chk-confirmed-wrap { flex-direction: column; align-items: flex-start; }
+/* "+2 ▾": the one tappable thing among the labels, so a full outlined pill. */
 .chk-more {
-  display: inline-block; min-width: 28px; min-height: 24px; padding: 1px 7px; border-radius: 999px;
-  font: inherit; font-size: 12px; font-weight: 600; line-height: 1.5; cursor: pointer;
-  color: var(--night); background: var(--card-alt); border: 1px solid #b9bdb5;
+  display: inline-flex; align-items: center; gap: 3px; min-width: 28px; min-height: 24px; padding: 1px 8px; border-radius: 999px;
+  font: inherit; font-size: 12px; font-weight: 700; line-height: 1.5; cursor: pointer; vertical-align: middle;
+  color: var(--night); background: #fff; border: 1.5px solid var(--night);
 }
-.chk-more:hover { border-color: var(--night); }
-.chk-more:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+.chk-more:hover { background: var(--card-alt); }
+/* Labels: slightly square, no hover; a full pill means "you can tap this". */
 .chk-chip {
-  display: inline-block; margin: 1px 4px 1px 0; padding: 1px 8px; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 4px; vertical-align: middle;
+  margin: 1px 4px 1px 0; padding: 1px 8px; border-radius: 6px;
   font-size: 12px; font-weight: 600; line-height: 1.5; white-space: nowrap;
   background: var(--card-alt); border: 1px solid #d5d8d2; color: #3d423b;
 }
 /* Values to check with the farmer: the shared "check with farmer" amber */
-.chk-chip.chk-loss, .chk-chip.chk-yield, .chk-chip.chk-price, .chk-chip.chk-cost,
-.chk-chip.chk-no_area, .chk-chip.chk-no_sales, .chk-chip.chk-below_official, .chk-chip.chk-farm_loss, .chk-chip.chk-labour {
+.chk-chip.is-farmer {
   background: #fffaeb; border-color: #f0b429; color: #5c3a00;
 }
 .empty-actions { margin-top: 12px; }
@@ -1356,3 +1352,60 @@ table.data-table.labour-compact td .num-wrap, table.data-table.labour-compact td
   .rec-filters .cmp-view { display: flex; width: 100%; box-sizing: border-box; overflow: visible; }
   .rec-filters .cmp-view-btn { flex: 1 1 0; justify-content: center; min-width: 0; padding: 6px 6px; font-size: 0.82rem; white-space: normal; text-align: center; }
 }
+
+/* ---------- Checks confirmed with the farmer (09.12.26) ---------- */
+/* Data to correct: Fairtrade flower red, "!" in the text (JB 09.12.26). */
+.chk-chip.is-fix, .chk-count.chk-severe { background: var(--flower-tint); border-color: var(--flower); color: #8a0f2e; }
+/* "2 to check" beside a step on the phone step strip (removed from the rail, JB 09.12.26). */
+.chk-count {
+  display: inline-flex; align-items: center; gap: 3px; flex: none; padding: 0 7px; border-radius: 999px;
+  font-size: 11.5px; font-weight: 700; line-height: 1.6; white-space: nowrap;
+  background: #fffaeb; border: 1px solid #f0b429; color: #5c3a00;
+}
+.nav-btn .chk-count { margin-left: 4px; }
+.chk-chip.is-done { background: var(--card-alt); border-color: #d5d8d2; color: #4a4f47; }
+.chk-icon { flex: none; }
+/* Confirmed price: tapping the chip shows the coach's note (no hover on iPad). */
+.chk-confirmed-wrap { display: inline-flex; flex-direction: column; align-items: flex-start; vertical-align: middle; }
+.chk-chip.is-tappable { font: inherit; font-size: 12px; font-weight: 600; line-height: 1.5; border-radius: 999px; cursor: pointer; }
+.chk-chip.is-tappable:hover { border-color: var(--grey-dark); }
+.chk-chip.is-tappable:focus-visible, .chk-more:focus-visible { outline: 2px solid var(--night); outline-offset: 2px; }
+.chk-caret { font-size: 10px; }
+.chk-note-pop {
+  display: block; max-width: 260px; margin: 4px 4px 2px 0; padding: 6px 9px; border-radius: 8px;
+  white-space: normal; font-size: 12.5px; line-height: 1.4; color: var(--text); background: var(--card-alt);
+}
+/* Check filter on Compare: the check's icon in its colour, on a white disc. */
+.filter-chip-icon { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-right: 6px; border-radius: 999px; background: #fff; }
+.filter-chip-icon.is-fix { color: #c8103e; }
+.filter-chip-icon.is-farmer { color: #a86b00; }
+.filter-chip-icon:empty { display: none; }
+.chk-confirm { max-width: 440px; }
+.chk-confirm h3 { margin: 0 0 2px; color: var(--night); }
+.chk-confirm .field-hint { margin: 0 0 12px; }
+.chk-confirm p { margin: 0 0 14px; }
+.chk-note { display: block; margin: 0 0 12px; font-size: 0.9rem; font-weight: 600; color: var(--text); }
+.chk-note textarea { margin-top: 6px; resize: vertical; font-size: 0.95rem; }
+.chk-compliance { padding: 8px 10px; border-radius: 8px; background: #fffaeb; border: 1px solid #f0b429; color: #5c3a00; font-size: 0.9rem; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ---------- Step checks on "Mark as complete" (09.12.26) ---------- */
+.step-checks {
+  margin: 0 0 14px; padding: 14px 16px; border-radius: 12px;
+  background: var(--card); border: 1px solid var(--border);
+}
+/* White like the other groups; amber only as the dot before each check
+   (the season card's "check with farmer" dot, JB 09.12.26). */
+.step-checks h3 { margin: 0 0 10px; font-size: 1rem; color: var(--night); }
+.step-checks > ul { list-style: none; margin: 0 0 12px; padding: 0; }
+.step-check { padding: 10px 0; border-top: 1px solid var(--border); }
+.step-check:first-child { border-top: 0; padding-top: 0; }
+.step-check-count { font-size: 0.85rem; font-weight: 600; color: var(--night); }
+.step-check-help { margin: 6px 0; font-size: 0.9rem; line-height: 1.45; color: var(--text); }
+.step-check-months { margin: 0 0 8px; padding-left: 18px; font-size: 0.9rem; color: var(--text); }
+.step-check-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.step-check-actions .btn { background: #fff; }
+.step-check-actions .btn-secondary { background: var(--tangerine); color: #fff; }
+.step-check-title { margin: 0 0 6px; font-size: 0.95rem; }
+.step-check-title .chk-chip { font-size: 13px; padding: 2px 10px; }
+.step-check-todo { font-weight: 600; }

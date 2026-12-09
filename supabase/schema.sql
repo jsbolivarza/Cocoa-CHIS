@@ -206,7 +206,12 @@ select
   (h.summary->>'consent_release_buyers')::boolean as consent_release_buyers,
   nullif(h.summary->>'unknown_field_count', '')::numeric as unknown_field_count,
   h.summary->>'unknown_fields' as unknown_fields,
-  h.summary->>'record_updated_at' as record_updated_at
+  h.summary->>'record_updated_at' as record_updated_at,
+  -- Added 09.12.26 (formatVersion 5), at the end so "create or replace" keeps
+  -- the existing columns: a price below the official price that the coach
+  -- confirmed with the farmer (below_official), for compliance, and the note.
+  h.summary->>'compliance_flags' as compliance_flags,
+  h.summary->>'compliance_notes' as compliance_notes
 from public.households_current h;
 
 -- ---------------------------------------------------------------------------

@@ -421,6 +421,57 @@ Layout/UX only, no record-format change.
   official prices. Still open: undo
   after delete, validation rules (data changes, separate step), "?" noise.
 
+**Confirmed checks (09.12.26, published as 0.8.0; branch `confirmed-checks` merged and deleted):**
+data model change (JB): a price below the official price verified as correct
+is confirmed with a required note, only on the Revenues step's Mark as
+complete (Compare chips are labels; confirmed = grey ✓ pill, tap shows the note). ONLY that check can be
+confirmed (JB: the only thing compliance can check; every other check is a
+possible data issue and stays until the data is corrected). `meta.confirmedChecks` (check, note,
+at, evidence), `formatVersion` 5, `normalizeRecord()` backfills [], not
+carried to a new season. `lib/checkConfirm.ts`: `evidence` = the household's
+months and prices below the official price; if they change, the
+confirmation lapses and the check returns (note prefilled). Confirmed checks
+leave "Needs checking", grey "✓" chip. CSV/`households_flat` gain
+`compliance_flags`, `compliance_notes` (JB to
+re-run `schema.sql`). Coach confirms for now; reviewer role later. Next: JB
+re-runs `supabase/schema.sql` (compliance columns) and `raw_views.sql`; devices pick up 0.8.0 via the update prompt.
+Same branch: **step checks on Mark as complete** (layout, JB 09.12.26):
+`stepIssues()` in checks.ts runs Compare's rules per step (Profile: no area,
+labour; Revenues: no sales, below official, unusual price/yield, farm loss;
+Costs: loss, unusual cost/kg; Labour: labour; every step: its "doesn't
+know" answers) as if the step were complete. Found = amber list above the
+footer buttons (updates while correcting), "Go to field" (number inputs
+carry `data-path`; only below-official months and unknowns have one),
+"Confirmed with farmer" for below official, "Mark complete anyway". Dialog
+now `CheckConfirmDialog.tsx`, `CHECK_INFO` in checks.ts. Messages (`lib/checkMessages.ts`,
+i18n `msg_*`, en/fr/es): what looks wrong with the household's own figures and
+units, then what to do, in the register of the FI cocoa reports (LIRP note,
+FiBL report; JB 09.12.26); `chk_help_*` rewritten the same way.
+New check `area_ims` (JB 09.12.26): farmer's plots vs IMS area, cocoa and
+whole farm, > 10 % both measured / > 25 % any estimate (`lib/imsArea.ts`, also
+used by the Profile callouts); Profile step check, Compare chip and Check
+filter. Compare: Check filter (one check, with counts, kept for the session).
+Compare and Farmer history: "Labour days (cocoa)" (household + hired) split
+into "Household days (cocoa)" (= Results' household labour, cocoa) and
+"Hired days (cocoa)" (JB 09.12.26; the LIRP notebook is left as it is).
+Profile's Mark as complete shows the labour check as one line with "Go to
+Labour"; the month-by-month detail is only on the Labour step (JB 09.12.26).
+Check chips (JB 09.12.26, `CheckChip.tsx`): one chip on Compare, the step
+panel (white group, navy titles) and "What the checks mean". Two levels:
+red with "!" = data to correct (`SEVERE_CHECKS`: labour, no_area, no_sales),
+amber = check with farmer (IMS area stays amber), grey ✓ = confirmed price.
+Phone step strip shows "n to check" (`useStepIssueCounts`) on
+started steps (removed from the rail, JB: looks wrong); the rail's "started" dot is grey now.
+Chip pass after the designsystems.surf chip blueprint (JB 09.12.26): leading
+icon per level (alert = data to correct, speech bubble = check with farmer,
+tick = confirmed), labels 6 px corners with no hover, tappable things full
+pills ("+n ▾" outlined navy, confirmed chip opens its note), Check filter
+shows the check's icon. `checkLevel()` in checks.ts.
+`FarmerChip` replaces the old `.check-chip` / `.sc-check` dot / `.season-check` pill
+(Profile IMS callouts, Since last season card, Farmer history).
+Check chips on Compare only in the table (iPad, laptop); the phone list has
+none (tried and reverted 09.12.26, JB: looks bad).
+
 Known gaps / deliberately deferred, in rough priority order:
 - **Sync is manual, upload + "Download my households" (0.4.0,
   17.11.26).** Download (`sync.ts` `downloadRecords()`,
@@ -583,7 +634,7 @@ More/Fewer filters and columns, Labour services fold on tablets, Records
 status and season filters (07.12.26). 0.7.1 = labour check uses % time; Compare: Other cocoa
 income column, fixed decimals per column, Check column one chip + "+n"
 (click opens all), "What the checks mean" box, names without underline
-(07.12.26).
+(07.12.26). 0.8.0 = confirmed checks (formatVersion 5, below-official price confirmed with a note → compliance flag), Mark as complete runs the step's checks with plain messages (en/fr/es), IMS area check, Compare Check filter, check chips with icons and two levels, household / hired cocoa days columns (09.12.26).
 
 `git add -A` matters: Vite fingerprints filenames, so every build *deletes*
 the previous `assets/index-*.js` and adds a new one. A plain `git add docs`

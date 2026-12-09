@@ -14,6 +14,8 @@ import { LabourTab } from "./components/LabourTab";
 import { ResultsTab } from "./components/ResultsTab";
 import { StepIcon } from "./components/StepIcon";
 import { StepFooter } from "./components/StepFooter";
+import { CheckCount } from "./components/CheckChip";
+import { useStepIssueCounts } from "./lib/checks";
 import { BottomNav } from "./components/BottomNav";
 import { RecordsScreen } from "./components/RecordsScreen";
 import { FarmerHistoryScreen } from "./components/FarmerHistoryScreen";
@@ -59,6 +61,7 @@ export default function App() {
   const listTab = useAppStore((s) => s.listTab);
   const switchListTab = useAppStore((s) => s.switchListTab);
   const record = useAppStore((s) => s.record);
+  const records = useAppStore((s) => s.records);
   const wide = useMediaQuery(WIDE_QUERY);
   const roomy = useMediaQuery(ROOMY_QUERY);
   const narrowWide = useMediaQuery(NARROW_WIDE_QUERY);
@@ -72,6 +75,9 @@ export default function App() {
   useEffect(() => {
     init();
   }, [init]);
+
+  // Phone step strip only; the wide layout counts in HouseholdRail.
+  const stepCounts = useStepIssueCounts(!wide && screen === "editor" ? record : null, records, TABS);
 
   // Phone step strip: keep the current step in view. On Labour or Results it
   // used to sit off-screen, so nobody (nor phone support) could see where
@@ -225,6 +231,9 @@ export default function App() {
                     <StepIcon state={state} />
                   </span>
                   <span className="step-label">{t(TAB_LABEL_KEY[tab], currentLang)}</span>
+                  {state !== "empty" && stepCounts[tab]?.n > 0 && (
+                    <CheckCount n={stepCounts[tab].n} severe={stepCounts[tab].severe} lang={currentLang} compact />
+                  )}
                 </button>
               );
             })}

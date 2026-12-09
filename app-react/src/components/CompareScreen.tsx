@@ -1,13 +1,16 @@
 /* CompareScreen.tsx
    Ported from renderCompareScreen()/wireCompareFilters() in docs/js/app.js. */
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useAppStore } from "../store/appStore";
 import { t, type Lang } from "../lib/i18n";
 import { compareSummary, type CompareSummary } from "../lib/compare";
 import { fmt, fmtDec, columnDecimals } from "../lib/format";
 import { CompareDistribution, MONEY, MONEY_TOTAL } from "./CompareDistribution";
-import { checkReasons, usePendingUploads, PROCESS_REASONS, type CheckReason } from "../lib/checks";
+import { CheckChip, CheckLevelIcon } from "./CheckChip";
+import { checkReasons, usePendingUploads, PROCESS_REASONS, CHECK_INFO, checkLevel, type CheckReason } from "../lib/checks";
+import { validConfirmations } from "../lib/checkConfirm";
+import type { ConfirmedCheck } from "../lib/dataModel";
 import { useMediaQuery } from "../lib/useMediaQuery";
 import { PHONE_QUERY, SIDE_PANEL_QUERY } from "../lib/layout";
 
@@ -56,20 +59,11 @@ const COLUMNS: Column[] = [
   { key: "cmp_expenditure", group: "vf_group_farm", value: (s) => s.expenditure },
   { key: "cmp_gap", group: "vf_group_farm", neg: true, value: (s) => s.gap },
   { key: "cmp_per_person", group: "vf_group_farm", neg: true, value: (s) => s.perPerson },
-  { key: "cmp_labour_days", group: "vf_group_labour", plainAvg: true, value: (s) => s.labourDays },
+  { key: "cmp_labour_days_hh", group: "vf_group_labour", plainAvg: true, value: (s) => s.labourDaysHh },
+  { key: "cmp_labour_days_hired", group: "vf_group_labour", plainAvg: true, value: (s) => s.labourDaysHired },
   { key: "cmp_labour_share", group: "vf_group_labour", pct: true, value: (s) => s.labourShare },
 ];
 const CHECK_KEY = "cmp_check_col";
-/** Rows of the "What the checks mean" box: chips and their explanation. */
-const CHECK_INFO: [CheckReason[], string][] = [
-  [["loss", "farm_loss"], "chk_help_loss"],
-  [["no_area", "no_sales"], "chk_help_missing"],
-  [["below_official"], "chk_help_official"],
-  [["yield", "price", "cost"], "chk_help_unusual"],
-  [["labour"], "chk_help_labour"],
-  [["unknowns"], "chk_help_unknowns"],
-  [["incomplete", "not_uploaded"], "chk_help_process"],
-];
 const VF_GROUPS = ["vf_group_cocoa", "vf_group_farm", "vf_group_labour"] as const;
 
 /* Value filter: one number column against a condition, e.g. net cocoa income
@@ -261,6 +255,8 @@ function FilterChip({
   value,
   onSelect,
   onClear,
+  labelOf = (o) => o,
+  leadOf,
 }: {
   labelKey: string;
   lang: Lang;
@@ -268,11 +264,16 @@ function FilterChip({
   value: string;
   onSelect: (v: string) => void;
   onClear: () => void;
+  /** Text shown for an option (default: the option itself). */
+  labelOf?: (o: string) => string;
+  /** Shown before the chosen value (the check filter: the check's icon). */
+  leadOf?: (o: string) => ReactNode;
 }) {
   if (value) {
     return (
       <button type="button" className="filter-chip is-on" onClick={onClear}>
-        {value}
+        {leadOf?.(value)}
+        {labelOf(value)}
         <span className="chip-x" aria-hidden="true">
           &times;
         </span>
@@ -289,7 +290,7 @@ function FilterChip({
         <option value="">{t("filter_all", lang)}</option>
         {options.map((o) => (
           <option key={o} value={o}>
-            {o}
+            {labelOf(o)}
           </option>
         ))}
       </select>
@@ -299,7 +300,8 @@ function FilterChip({
 
 /* Filters and sorting survive opening a household from the table and
    coming back (the screen unmounts in between); kept for this session only. */
-const kept: { filters: Filters; sort: SortState | null; valueFilters: ValueFilter[]; distKey: string; distOpen: boolean; view: "check" | "all"; moreCols: boolean; moreFilters: boolean } = {
+const kept: { filters: Filters; sort: SortState | null; valueFilters: ValueFilter[]; distKey: string; distOpen: boolean; view: "check" | "all"; moreCols: boolean; moreFilters: boolean; checkFilter: string } = {
+  checkFilter: "",
   view: "check", // coach's data-quality view first (JB 07.12.26)
   moreCols: false,
   moreFilters: false,
@@ -322,6 +324,8 @@ export function CompareScreen() {
   const [distKey, setDistKey] = useState<string>(kept.distKey);
   const [distOpen, setDistOpen] = useState<boolean>(kept.distOpen);
   const [view, setView] = useState<"check" | "all">(kept.view);
+  /** Only households with this check (JB 09.12.26); kept for the session. */
+  const [checkFilter, setCheckFilter] = useState<string>(kept.checkFilter);
   const [moreCols, setMoreCols] = useState<boolean>(kept.moreCols);
   const [moreFilters, setMoreFilters] = useState<boolean>(kept.moreFilters);
   /** Household whose check chips are all shown (one row at a time). */
@@ -333,8 +337,8 @@ export function CompareScreen() {
   // upright iPad: collapsible strip above it (too narrow for both side by side).
   const hasSide = useMediaQuery(SIDE_PANEL_QUERY);
   useEffect(() => {
-    Object.assign(kept, { filters, sort, valueFilters, distKey, distOpen, view, moreCols, moreFilters });
-  }, [filters, sort, valueFilters, distKey, distOpen, view, moreCols, moreFilters]);
+    Object.assign(kept, { filters, sort, valueFilters, distKey, distOpen, view, moreCols, moreFilters, checkFilter });
+  }, [filters, sort, valueFilters, distKey, distOpen, view, moreCols, moreFilters, checkFilter]);
   // A tapped band replaces an earlier band (or range) on the same value,
   // so tapping another band moves the selection instead of narrowing to none.
   const pickBand = (key: string, lo: number | null, hi: number | null) =>
@@ -412,13 +416,32 @@ export function CompareScreen() {
       (!effective.season || s.season === effective.season) &&
       valueFilters.every((vf) => passesValueFilter(s, vf))
   );
-  const toCheck = filtered.filter((s) => (reasons.get(s.id) ?? []).some((r) => !PROCESS_REASONS.has(r)));
-  const list = view === "check" ? toCheck : filtered;
+  // A price below the official price confirmed with the farmer (values
+  // unchanged since) leaves the list: it goes to compliance. Other checks
+  // can't be confirmed; they stay until the data is corrected (JB 09.12.26).
+  const confirmed = new Map(summaries.map((s) => [s.id, records[s.id] ? validConfirmations(records[s.id]) : new Map<string, ConfirmedCheck>()]));
+  const isOpenCheck = (id: string, r: CheckReason) => !PROCESS_REASONS.has(r) && !confirmed.get(id)?.has(r);
+  const toCheck = filtered.filter((s) => (reasons.get(s.id) ?? []).some((r) => isOpenCheck(s.id, r)));
+  const base = view === "check" ? toCheck : filtered;
+  // Check filter: in Needs checking only open checks count; in All households
+  // every chip does (confirmed prices and process chips too).
+  const hasCheck = (id: string, r: string) =>
+    (reasons.get(id) ?? []).some((x) => x === r && (view === "all" || isOpenCheck(id, x)));
+  const checkCounts = new Map<string, number>();
+  base.forEach((s) =>
+    (reasons.get(s.id) ?? []).forEach((r) => {
+      if (hasCheck(s.id, r)) checkCounts.set(r, (checkCounts.get(r) ?? 0) + 1);
+    })
+  );
+  const checkOptions = CHECK_INFO.flatMap(([chips]) => chips).filter((r) => checkCounts.has(r));
+  const activeCheck = checkCounts.has(checkFilter) ? checkFilter : "";
+  const list = activeCheck ? base.filter((s) => hasCheck(s.id, activeCheck)) : base;
 
   const setFilter = (key: keyof Filters, value: string) => setFilters((f) => ({ ...f, [key]: value }));
   const clearFilter = (key: keyof Filters) => setFilters((f) => ({ ...f, [key]: "" }));
-  const anyFilter = Object.values(effective).some(Boolean) || valueFilters.length > 0;
+  const anyFilter = Object.values(effective).some(Boolean) || valueFilters.length > 0 || !!activeCheck;
   const clearAll = () => {
+    setCheckFilter("");
     setFilters(EMPTY_FILTERS);
     setValueFilters([]);
   };
@@ -454,7 +477,7 @@ export function CompareScreen() {
           <div key={help} className="cmp-check-info-row">
             <dt>
               {chips.map((r) => (
-                <span key={r} className={`chk-chip chk-${r}`}>{t(`chk_${r}`, lang)}</span>
+                <CheckChip key={r} reason={r} lang={lang} />
               ))}
             </dt>
             <dd>{t(help, lang)}</dd>
@@ -467,6 +490,25 @@ export function CompareScreen() {
 
   const filterBar = (
     <div className="filter-bar">
+      {checkOptions.length > 0 && (
+        <FilterChip
+          labelKey="filter_check"
+          lang={lang}
+          options={checkOptions}
+          value={activeCheck}
+          labelOf={(r) => `${t(`chk_${r}`, lang)}${r === activeCheck ? "" : ` (${checkCounts.get(r)})`}`}
+          leadOf={(r) => {
+            const lv = checkLevel(r as CheckReason);
+            return lv === "plain" ? null : (
+              <span className={`filter-chip-icon is-${lv}`}>
+                <CheckLevelIcon level={lv} />
+              </span>
+            );
+          }}
+          onSelect={setCheckFilter}
+          onClear={() => setCheckFilter("")}
+        />
+      )}
       <FilterChip labelKey="filter_season" lang={lang} options={opts.season} value={effective.season} onSelect={(v) => setFilter("season", v)} onClear={() => clearFilter("season")} />
       <FilterChip labelKey="filter_currency" lang={lang} options={opts.currency} value={effective.currency} onSelect={(v) => setFilter("currency", v)} onClear={() => clearFilter("currency")} />
       {showExtra && (
@@ -627,15 +669,25 @@ export function CompareScreen() {
                   // One chip and "+n" keeps the column narrow and the row on one
                   // line; "+n" opens all of them in the row (JB 07.12.26: hover
                   // was too slow, and touch screens have none). Value checks first.
+                  // Order: open value checks, confirmed ones, then process chips.
+                  // Only "below official price" opens the confirm dialog (JB 09.12.26).
                   const all = reasons.get(s.id) ?? [];
-                  const ordered = [...all.filter((r) => !PROCESS_REASONS.has(r)), ...all.filter((r) => PROCESS_REASONS.has(r))];
+                  const done = confirmed.get(s.id);
+                  const ordered = [
+                    ...all.filter((r) => isOpenCheck(s.id, r)),
+                    ...all.filter((r) => done?.has(r)),
+                    ...all.filter((r) => PROCESS_REASONS.has(r)),
+                  ];
                   const open = checksOpen === s.id;
                   const shown = open ? ordered : ordered.slice(0, 1);
                   return (
                     <td className={`cmp-check${open ? " is-open" : ""}`}>
-                      {shown.map((r) => (
-                        <span key={r} className={`chk-chip chk-${r}`}>{t(`chk_${r}`, lang)}</span>
-                      ))}
+                      {/* Labels only: a price below the official price is confirmed on
+                          the Revenues step (Mark as complete), with the farmer (JB 09.12.26).
+                          A confirmed one shows grey with a tick; tapping it shows its note. */}
+                      {shown.map((r) => {
+                        return <CheckChip key={r} reason={r} lang={lang} confirmed={done?.get(r)} />;
+                      })}
                       {ordered.length > 1 && (
                         <button
                           type="button"
@@ -644,7 +696,7 @@ export function CompareScreen() {
                           aria-label={open ? t("cmp_checks_less", lang) : `${t("cmp_checks_all", lang)} (${ordered.length})`}
                           onClick={() => setChecksOpen(open ? null : s.id)}
                         >
-                          {open ? "−" : `+${ordered.length - 1}`}
+                          {open ? "▴" : `+${ordered.length - 1} ▾`}
                         </button>
                       )}
                     </td>

@@ -206,12 +206,9 @@ body.layout-wide input, body.layout-wide select, body.layout-wide textarea { fon
 .season-unit { display: block; font-size: 13px; font-weight: 400; color: var(--hh-muted); }
 .season-change { font-weight: 600; }
 .season-flat { color: var(--hh-muted); }
-.season-check {
-  display: inline-flex; align-items: baseline; gap: 6px; flex-wrap: wrap; justify-content: flex-end;
-  padding: 3px 10px; border-radius: 999px; white-space: normal;
-  background: var(--hh-amber-tint); border: 1.5px solid var(--hh-amber); color: var(--hh-amber-ink);
-}
-.season-check span { font-size: 13px; font-weight: 600; }
+/* Change, then the shared "check with farmer" chip (CheckChip.tsx). */
+.season-check { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; white-space: normal; }
+.season-check .chk-chip { margin: 0; }
 .hub-note { font-size: 14px; color: var(--hh-muted); margin: 0; }
 .is-muted { color: var(--hh-muted, #4b5563); }
 

@@ -1,16 +1,18 @@
 /* checks.ts
    "Needs checking" reasons for the Compare screen (07.12.26, critique 3:
-   Compare is the coach's data-quality tool first). Display only: nothing is
-   saved, no field or calculation changes. The limits are placeholders until
-   the validation proposal is decided. */
+   Compare is the coach's data-quality tool first). No field or calculation
+   changes; a check confirmed with the farmer (checkConfirm.ts) leaves the
+   list. The limits are placeholders until the validation proposal is
+   decided. */
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { HouseholdRecord } from "./dataModel";
-import type { CompareSummary } from "./compare";
+import { compareSummary, type CompareSummary } from "./compare";
 import { recordProgress } from "./recordProgress";
 import { syncConfigured, syncStatus } from "./sync";
 import { calcProfile, num } from "./calc";
-import { isKg, officialPrice } from "./officialPrices";
+import { belowOfficialMonths, validConfirmations } from "./checkConfirm";
+import { imsComparisons } from "./imsArea";
 
 /** Reasons about how the record was captured: shown as chips, but they don't
  *  put a household on the Needs checking list (JB 07.12.26: with real data
@@ -19,8 +21,35 @@ export const PROCESS_REASONS: ReadonlySet<CheckReason> = new Set<CheckReason>(["
 
 export type CheckReason =
   | "incomplete" | "not_uploaded" | "unknowns"
-  | "no_area" | "no_sales" | "below_official" | "farm_loss" | "loss" | "labour"
+  | "no_area" | "area_ims" | "no_sales" | "below_official" | "farm_loss" | "loss" | "labour"
   | "yield" | "price" | "cost";
+
+/** Data to correct: red chip with "!" (JB 09.12.26). Every
+ *  other check is amber "check with farmer". */
+export const SEVERE_CHECKS = new Set<CheckReason>(["labour", "no_area", "no_sales"]);
+
+/** Values to check with the farmer: amber chip. */
+const FARMER_CHECKS = new Set<CheckReason>(["loss", "farm_loss", "yield", "price", "cost", "area_ims", "below_official"]);
+
+/** Chip level: data to correct, check with farmer, confirmed, or a process chip. */
+export type CheckLevel = "fix" | "farmer" | "done" | "plain";
+export function checkLevel(reason: CheckReason, confirmed?: { note: string }): CheckLevel {
+  if (confirmed) return "done";
+  if (SEVERE_CHECKS.has(reason)) return "fix";
+  return FARMER_CHECKS.has(reason) ? "farmer" : "plain";
+}
+
+/** Rows of the "What the checks mean" box: chips and their explanation. */
+export const CHECK_INFO: [CheckReason[], string][] = [
+  [["loss", "farm_loss"], "chk_help_loss"],
+  [["no_area", "no_sales"], "chk_help_missing"],
+  [["area_ims"], "chk_help_area_ims"],
+  [["below_official"], "chk_help_official"],
+  [["yield", "price", "cost"], "chk_help_unusual"],
+  [["labour"], "chk_help_labour"],
+  [["unknowns"], "chk_help_unknowns"],
+  [["incomplete", "not_uploaded"], "chk_help_process"],
+];
 
 /** Most days one person can work in a month. */
 const DAYS_IN_MONTH = 31;
@@ -35,35 +64,40 @@ function recordChecks(rec: HouseholdRecord, s: CompareSummary): CheckReason[] {
   const revenuesDone = done.includes("revenues");
   if (profileDone && !(s.cocoaArea > 0)) r.push("no_area");
   if (revenuesDone && !(s.cocoaVolume > 0)) r.push("no_sales");
-  if (isKg(rec.meta.volumeUnit)) {
-    const below = (rec.revenues.cocoaSales ?? []).some((m) => {
-      const ref = officialPrice(rec.meta.currencyUnit, rec.meta.season, m.month);
-      const p = num(m.price);
-      return ref != null && num(m.volume) > 0 && p > 0 && p < ref;
-    });
-    if (below) r.push("below_official");
-  }
+  if (imsComparisons(rec).some((c) => c.over)) r.push("area_ims");
+  if (belowOfficialMonths(rec).length) r.push("below_official");
   if (revenuesDone && isFinite(s.netFarm) && s.netFarm < 0) r.push("farm_loss");
-  // Labour: cocoa days within all days, family days within what the working
-  // members can do, and family days only when someone works on the farm.
-  // Available family labour per month = the working members' % time on the
-  // farm x 31 days (JB 07.12.26, option A). Without any % time entered, the
-  // members count is the limit.
-  const { workingCount: workers, fte } = calcProfile(rec.profile);
-  const monthCap = Math.ceil((fte > 0 ? fte : workers) * DAYS_IN_MONTH);
-  const rows = rec.labour ?? [];
-  const familyDays = rows.reduce((t, m) => t + num(m.hhDays), 0);
-  const labourOdd =
-    rows.some(
-      (m) =>
-        num(m.hhDaysCocoa) > num(m.hhDays) ||
-        num(m.hiredDaysCocoa) > num(m.hiredDays) ||
-        (monthCap > 0 && num(m.hhDays) > monthCap)
-    ) ||
-    (profileDone && workers === 0 && familyDays > 0) ||
-    (done.includes("labour") && workers > 0 && familyDays === 0);
-  if (labourOdd) r.push("labour");
+  if (labourProblems(rec).length) r.push("labour");
   return r;
+}
+
+/** One reason the labour days don't add up, for the step-check message. */
+export type LabourProblem =
+  | { kind: "family_cocoa" | "hired_cocoa"; month: string; cocoa: number; all: number }
+  | { kind: "family_cap"; month: string; days: number; cap: number }
+  | { kind: "no_workers"; days: number }
+  | { kind: "no_family_days"; workers: number };
+
+/** Labour: cocoa days within all days, family days within what the working
+ *  members can do, and family days only when someone works on the farm.
+ *  Available family labour per month = the working members' % time on the
+ *  farm x 31 days (JB 07.12.26, option A). Without any % time entered, the
+ *  members count is the limit. */
+export function labourProblems(rec: HouseholdRecord): LabourProblem[] {
+  const done = rec.meta.completedSteps ?? [];
+  const { workingCount: workers, fte } = calcProfile(rec.profile);
+  const cap = Math.ceil((fte > 0 ? fte : workers) * DAYS_IN_MONTH);
+  const rows = rec.labour ?? [];
+  const out: LabourProblem[] = [];
+  rows.forEach((m) => {
+    if (num(m.hhDaysCocoa) > num(m.hhDays)) out.push({ kind: "family_cocoa", month: m.month, cocoa: num(m.hhDaysCocoa), all: num(m.hhDays) });
+    if (num(m.hiredDaysCocoa) > num(m.hiredDays)) out.push({ kind: "hired_cocoa", month: m.month, cocoa: num(m.hiredDaysCocoa), all: num(m.hiredDays) });
+    if (cap > 0 && num(m.hhDays) > cap) out.push({ kind: "family_cap", month: m.month, days: num(m.hhDays), cap });
+  });
+  const familyDays = rows.reduce((t, m) => t + num(m.hhDays), 0);
+  if (done.includes("profile") && workers === 0 && familyDays > 0) out.push({ kind: "no_workers", days: familyDays });
+  if (done.includes("labour") && workers > 0 && familyDays === 0) out.push({ kind: "no_family_days", workers });
+  return out;
 }
 
 /** Far from the middle of comparable households: above 3x or below a third
@@ -77,15 +111,36 @@ function median(vals: number[]): number {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
 
-function farFromMiddle(list: CompareSummary[], pick: (s: CompareSummary) => number, group: (s: CompareSummary) => string) {
+type Pick = (s: CompareSummary) => number;
+type Group = (s: CompareSummary) => string;
+/** The values compared for "unusual" and how households are grouped. */
+export const UNUSUAL: Record<"yield" | "price" | "cost", [Pick, Group]> = {
+  yield: [(s) => s.yieldPerArea, (s) => s.areaUnit + "|" + s.volumeUnit],
+  price: [(s) => s.pricePerKg, (s) => s.currency],
+  cost: [(s) => s.costPerKg, (s) => s.currency],
+};
+
+/** Median and count per group, only for groups of at least MIN_GROUP. */
+function groupMedians(list: CompareSummary[], pick: Pick, group: Group): Map<string, { median: number; n: number }> {
   const groups = new Map<string, number[]>();
   list.forEach((s) => {
     const v = pick(s);
     if (isFinite(v) && v > 0) groups.set(group(s), [...(groups.get(group(s)) ?? []), v]);
   });
-  const med = new Map([...groups].filter(([, v]) => v.length >= MIN_GROUP).map(([k, v]) => [k, median(v)]));
+  return new Map([...groups].filter(([, v]) => v.length >= MIN_GROUP).map(([k, v]) => [k, { median: median(v), n: v.length }]));
+}
+
+/** The household's value against the middle value it was compared with. */
+export function peerMedian(kind: keyof typeof UNUSUAL, list: CompareSummary[], s: CompareSummary): { value: number; median: number; n: number } | null {
+  const [pick, group] = UNUSUAL[kind];
+  const m = groupMedians(list, pick, group).get(group(s));
+  return m ? { value: pick(s), ...m } : null;
+}
+
+function farFromMiddle(list: CompareSummary[], pick: Pick, group: Group) {
+  const med = groupMedians(list, pick, group);
   return (s: CompareSummary) => {
-    const m = med.get(group(s));
+    const m = med.get(group(s))?.median;
     const v = pick(s);
     return m != null && isFinite(v) && v > 0 && (v > m * FAR || v < m / FAR);
   };
@@ -98,9 +153,9 @@ export function checkReasons(
   records: Record<string, HouseholdRecord>,
   pending: Set<string> | null
 ): Map<string, CheckReason[]> {
-  const oddYield = farFromMiddle(summaries, (s) => s.yieldPerArea, (s) => s.areaUnit + "|" + s.volumeUnit);
-  const oddPrice = farFromMiddle(summaries, (s) => s.pricePerKg, (s) => s.currency);
-  const oddCost = farFromMiddle(summaries, (s) => s.costPerKg, (s) => s.currency);
+  const oddYield = farFromMiddle(summaries, ...UNUSUAL.yield);
+  const oddPrice = farFromMiddle(summaries, ...UNUSUAL.price);
+  const oddCost = farFromMiddle(summaries, ...UNUSUAL.cost);
   const out = new Map<string, CheckReason[]>();
   summaries.forEach((s) => {
     const rec = records[s.id];
@@ -136,4 +191,69 @@ export function usePendingUploads(records: Record<string, HouseholdRecord>): Set
     };
   }, [records]);
   return pending;
+}
+
+/* Checks when a step is marked complete (JB 09.12.26): the same rules as
+   Compare, each on the step where its values are entered. A warning, not a
+   lock: the coach corrects the data or marks the step complete anyway. */
+const STEP_CHECKS: Record<string, CheckReason[]> = {
+  profile: ["no_area", "area_ims", "labour"],
+  revenues: ["no_sales", "below_official", "price", "yield", "farm_loss"],
+  costs: ["loss", "cost"],
+  labour: ["labour"],
+};
+
+export interface StepIssue {
+  reason: CheckReason;
+  /** Every household on the device as checked (for "unusual" medians). */
+  summaries: CompareSummary[];
+  /** This household, as if the step were complete. */
+  summary: CompareSummary;
+  /** Answers marked "doesn't know" on this step (reason "unknowns"). */
+  unknownPaths?: string[];
+}
+
+/** What to check on a step before it is marked complete. Runs as if the step
+ *  were already complete, since some rules wait for that. Unusual values are
+ *  measured against every household on the device. */
+export function stepIssues(tab: string, rec: HouseholdRecord, records: Record<string, HouseholdRecord>): StepIssue[] {
+  return issuesWith(tab, rec, records, otherSummaries(rec, records));
+}
+
+/** Summaries of every other household on the device (the same for each step). */
+function otherSummaries(rec: HouseholdRecord, records: Record<string, HouseholdRecord>): CompareSummary[] {
+  return Object.values(records).filter((r) => r.meta.id !== rec.meta.id).map(compareSummary);
+}
+
+export type StepCounts = Record<string, { n: number; severe: boolean }>;
+
+/** Checks per step of the open household, for the rail and the phone step strip. */
+export function useStepIssueCounts(record: HouseholdRecord | null, records: Record<string, HouseholdRecord>, tabs: readonly string[]): StepCounts {
+  return useMemo(() => (record ? stepIssueCounts(record, records, tabs) : {}), [record, records, tabs]);
+}
+
+/** Number of checks found per step, and whether one is data to correct (rail). */
+export function stepIssueCounts(rec: HouseholdRecord, records: Record<string, HouseholdRecord>, tabs: readonly string[]): StepCounts {
+  const others = otherSummaries(rec, records);
+  return Object.fromEntries(
+    tabs.map((tab) => {
+      const list = issuesWith(tab, rec, records, others);
+      return [tab, { n: list.length, severe: list.some((i) => SEVERE_CHECKS.has(i.reason)) }];
+    })
+  );
+}
+
+function issuesWith(tab: string, rec: HouseholdRecord, records: Record<string, HouseholdRecord>, others: CompareSummary[]): StepIssue[] {
+  const done = rec.meta.completedSteps ?? [];
+  const asDone: HouseholdRecord = { ...rec, meta: { ...rec.meta, completedSteps: done.includes(tab) ? done : [...done, tab] } };
+  const all = { ...records, [rec.meta.id]: asDone };
+  const own = STEP_CHECKS[tab] ?? [];
+  const confirmed = validConfirmations(asDone);
+  const summary = compareSummary(asDone);
+  const summaries = [...others, summary];
+  const found = checkReasons(summaries, all, null).get(rec.meta.id) ?? [];
+  const out: StepIssue[] = found.filter((r) => own.includes(r) && !confirmed.has(r)).map((reason) => ({ reason, summaries, summary }));
+  const unknownPaths = (rec.meta.unknownFields ?? []).filter((p) => p.startsWith(tab + "."));
+  if (unknownPaths.length) out.push({ reason: "unknowns", summaries, summary, unknownPaths });
+  return out;
 }

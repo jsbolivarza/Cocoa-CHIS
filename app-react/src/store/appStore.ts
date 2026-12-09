@@ -4,7 +4,7 @@
    One store instead of scattered globals, but the same shape of state. */
 
 import { create } from "zustand";
-import type { HouseholdRecord, TableRow } from "../lib/dataModel";
+import type { ConfirmedCheck, HouseholdRecord, TableRow } from "../lib/dataModel";
 import { emptyRecord, emptyRow, TABLE_SCHEMAS, unknownFieldsAfterRowRemoval } from "../lib/dataModel";
 import type { RosterEntry } from "../lib/storage";
 import * as storage from "../lib/storage";
@@ -83,6 +83,8 @@ interface AppState {
   updateFields: (changes: [string, unknown][]) => void;
   /** Marks or unmarks a number field as "Doesn't know"; marking clears it. */
   toggleUnknown: (path: string) => void;
+  /** Replaces one household's confirmed checks (Compare); it need not be open. */
+  setConfirmedChecks: (id: string, list: ConfirmedCheck[]) => Promise<void>;
   setRoster: (entries: RosterEntry[]) => Promise<void>;
   clearRoster: () => Promise<void>;
   addRow: (schemaKey: string, arrPath: string) => void;
@@ -255,6 +257,18 @@ export const useAppStore = create<AppState>((set, get) => ({
   setRecordSearch: (v) => set({ recordSearch: v }),
 
   updateField: (path, value) => get().updateFields([[path, value]]),
+
+  setConfirmedChecks: async (id, list) => {
+    if (get().record?.meta.id === id) {
+      get().updateField("meta.confirmedChecks", list);
+      return;
+    }
+    const current = get().records[id];
+    if (!current) return;
+    const updated: HouseholdRecord = { ...current, meta: { ...current.meta, confirmedChecks: list } };
+    await storage.saveRecord(updated); // stamps updatedAt, so the change uploads
+    set((s) => ({ records: { ...s.records, [id]: updated } }));
+  },
 
   updateFields: (changes) => {
     const current = get().record;

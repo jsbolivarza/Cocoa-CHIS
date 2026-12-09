@@ -7,6 +7,7 @@
 
 import { useAppStore } from "../store/appStore";
 import { t } from "../lib/i18n";
+import { FarmerChip } from "./CheckChip";
 import { compareSummary, type CompareSummary } from "../lib/compare";
 import { fmt, fmtUnit } from "../lib/format";
 import { formatUpdatedAt } from "../lib/recordProgress";
@@ -48,7 +49,7 @@ const FIGS: Fig[] = [
   { key: "area", labelKey: "cmp_cocoa_area", pick: (s) => s.cocoaArea, unit: (s) => s.areaUnit, checkAt: 0.25, unitBound: true },
   { key: "spend", labelKey: "cmp_expenditure", pick: (s) => s.expenditure, unit: (s) => s.currency, checkAt: 0.5, unitBound: true },
   { key: "person", labelKey: "cmp_per_person", pick: (s) => s.perPerson, unit: (s) => s.currency, absolute: true, checkAt: 0.5, unitBound: true },
-  { key: "days", labelKey: "cmp_labour_days", pick: (s) => s.labourDays, unit: () => "", checkAt: 0.5, unitBound: false },
+  { key: "days", labelKey: "cmp_labour_days_hh", pick: (s) => s.labourDaysHh, unit: () => "", checkAt: 0.5, unitBound: false },
 ];
 
 const ok = (v: number | null | undefined): v is number => v != null && isFinite(v);
@@ -91,7 +92,11 @@ function SeasonCallouts({ list, lang, label }: { list: CompareSummary[]; lang: L
                 {change && <span className={`sc-change${change === t("sc_no_change", lang) ? " sc-flat" : ""}`}>{change}</span>}
               </div>
             )}
-            {check && <div className="sc-check">{t("hub_check", lang)}</div>}
+            {check && (
+              <div className="sc-check">
+                <FarmerChip lang={lang} />
+              </div>
+            )}
           </div>
         );
       })}
@@ -108,7 +113,7 @@ function negClass(v: number | null | undefined): string {
 
 const HEAD_KEYS = [
   "col_season", "cmp_cocoa_area", "cmp_yield", "cmp_cost_per_kg", "cmp_price_per_kg",
-  "cmp_margin_per_kg", "cmp_net_farm", "cmp_expenditure", "cmp_gap", "cmp_per_person", "cmp_labour_days",
+  "cmp_margin_per_kg", "cmp_net_farm", "cmp_expenditure", "cmp_gap", "cmp_per_person", "cmp_labour_days_hh", "cmp_labour_days_hired",
 ];
 
 export function FarmerHistoryScreen() {
@@ -209,7 +214,8 @@ export function FarmerHistoryScreen() {
                 <td className="num">{cell(s.expenditure)}</td>
                 <td className={`num${negClass(s.gap)}`}>{cell(s.gap)}</td>
                 <td className={`num${negClass(s.perPerson)}`}>{cell(s.perPerson)}</td>
-                <td className="num">{cell(s.labourDays)}</td>
+                <td className="num">{cell(s.labourDaysHh)}</td>
+                <td className="num">{cell(s.labourDaysHired)}</td>
               </tr>
             ))}
             {list.length > 1 && (
@@ -226,7 +232,8 @@ export function FarmerHistoryScreen() {
                 <td className="num">{avgCell((s) => s.expenditure, mixedUnits)}</td>
                 <td className="num">{avgCell((s) => s.gap, mixedUnits)}</td>
                 <td className="num">{avgCell((s) => s.perPerson, mixedUnits)}</td>
-                <td className="num">{avgCell((s) => s.labourDays, false)}</td>
+                <td className="num">{avgCell((s) => s.labourDaysHh, false)}</td>
+                <td className="num">{avgCell((s) => s.labourDaysHired, false)}</td>
               </tr>
             )}
           </tbody>

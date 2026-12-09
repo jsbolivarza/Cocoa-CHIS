@@ -1,7 +1,7 @@
 /* CheckChip.tsx
    One chip for a check, the same on Compare, in the Mark as complete panel
    and in "What the checks mean" (JB 09.12.26). Two levels: red with "!" for
-   values that cannot be right (SEVERE_CHECKS), amber "check with farmer" for
+   data to correct (SEVERE_CHECKS), amber "check with farmer" for
    the rest; a confirmed price below the official price is grey with a tick. */
 
 import { t, type Lang } from "../lib/i18n";
@@ -24,7 +24,7 @@ export function CheckChip({ reason, lang, confirmed }: { reason: CheckReason; la
   );
 }
 
-/** "2 to check" beside a step: red when one of them cannot be right. */
+/** "2 to check" beside a step: red when one of them is data to correct. */
 export function CheckCount({ n, severe, lang, compact }: { n: number; severe: boolean; lang: Lang; compact?: boolean }) {
   const label = t("chk_count", lang).replace("{n}", String(n));
   return (

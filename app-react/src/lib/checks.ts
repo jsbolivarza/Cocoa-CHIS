@@ -24,7 +24,7 @@ export type CheckReason =
   | "no_area" | "area_ims" | "no_sales" | "below_official" | "farm_loss" | "loss" | "labour"
   | "yield" | "price" | "cost";
 
-/** Values that cannot be right: red chip with "!" (JB 09.12.26). Every
+/** Data to correct: red chip with "!" (JB 09.12.26). Every
  *  other check is amber "check with farmer". */
 export const SEVERE_CHECKS = new Set<CheckReason>(["labour", "no_area", "no_sales"]);
 
@@ -221,7 +221,7 @@ export function useStepIssueCounts(record: HouseholdRecord | null, records: Reco
   return useMemo(() => (record ? stepIssueCounts(record, records, tabs) : {}), [record, records, tabs]);
 }
 
-/** Number of checks found per step, and whether one cannot be right (rail). */
+/** Number of checks found per step, and whether one is data to correct (rail). */
 export function stepIssueCounts(rec: HouseholdRecord, records: Record<string, HouseholdRecord>, tabs: readonly string[]): StepCounts {
   const others = otherSummaries(rec, records);
   return Object.fromEntries(

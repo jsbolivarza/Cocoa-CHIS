@@ -1358,7 +1358,7 @@ table.data-table.labour-compact td .num-wrap, table.data-table.labour-compact td
 }
 
 /* ---------- Checks confirmed with the farmer (09.12.26) ---------- */
-/* Cannot be right: Fairtrade flower red, "!" in the text (JB 09.12.26). */
+/* Data to correct: Fairtrade flower red, "!" in the text (JB 09.12.26). */
 .chk-chip.chk-severe, .chk-count.chk-severe { background: var(--flower-tint); border-color: var(--flower); color: #8a0f2e; }
 /* "2 to check" beside a step on the phone step strip (removed from the rail, JB 09.12.26). */
 .chk-count {

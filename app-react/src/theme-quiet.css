@@ -200,8 +200,7 @@ body.layout-wide .settings-panel > .section-help { margin: 0 0 14px; }
 .hist-link:focus-visible { outline: 2px solid var(--q-accent, #001b6e); outline-offset: 2px; border-radius: 4px; }
 .sc-prev .sc-change { display: inline; font-size: 12px; font-weight: 700; color: var(--text); margin: 0; }
 .sc-prev .sc-change.sc-flat { font-weight: 500; color: var(--text-light); }
-.sc-check { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 12px; font-weight: 600; color: #7a5300; line-height: 1.25; }
-.sc-check::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 999px; background: #f0b429; }
+.sc-check { margin-top: 4px; }
 .season-callout { gap: 2px; }
 .sc-value { font-size: 19px; }
 @media (min-width: 600px) { .season-callouts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; } }

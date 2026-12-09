@@ -7,6 +7,7 @@
 
 import { useAppStore } from "../store/appStore";
 import { t } from "../lib/i18n";
+import { FarmerChip } from "./CheckChip";
 import { compareSummary, type CompareSummary } from "../lib/compare";
 import { fmt, fmtUnit } from "../lib/format";
 import { formatUpdatedAt } from "../lib/recordProgress";
@@ -91,7 +92,11 @@ function SeasonCallouts({ list, lang, label }: { list: CompareSummary[]; lang: L
                 {change && <span className={`sc-change${change === t("sc_no_change", lang) ? " sc-flat" : ""}`}>{change}</span>}
               </div>
             )}
-            {check && <div className="sc-check">{t("hub_check", lang)}</div>}
+            {check && (
+              <div className="sc-check">
+                <FarmerChip lang={lang} />
+              </div>
+            )}
           </div>
         );
       })}

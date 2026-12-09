@@ -4,6 +4,7 @@
 import { useState, type ReactNode } from "react";
 import { useAppStore } from "../store/appStore";
 import { t, type Lang } from "../lib/i18n";
+import { FarmerChip } from "./CheckChip";
 import { calcProfile } from "../lib/calc";
 import { fmt } from "../lib/format";
 import { findPotentialDuplicate } from "../lib/duplicates";
@@ -69,7 +70,7 @@ function imsNote(c: ImsComparison | undefined, unit: string, lang: Lang): ReactN
         IMS {fmt(ims)} {unit}
         {pct !== 0 ? ` · ${pct > 0 ? "+" : "−"}${Math.abs(pct)} %` : ""}
       </span>
-      {check && <span className="check-chip">{t("hub_check", lang)}</span>}
+      {check && <FarmerChip lang={lang} />}
     </>
   );
 }

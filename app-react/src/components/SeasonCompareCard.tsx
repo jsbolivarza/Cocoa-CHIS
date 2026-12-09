@@ -14,6 +14,7 @@
 
 import { useAppStore } from "../store/appStore";
 import { t } from "../lib/i18n";
+import { FarmerChip } from "./CheckChip";
 import { calcResults, num } from "../lib/calc";
 import { fmt } from "../lib/format";
 import type { HouseholdRecord } from "../lib/dataModel";
@@ -137,7 +138,7 @@ export function SeasonCompareCard({ record, complete }: { record: HouseholdRecor
                 {r.check ? (
                   <span className="season-check">
                     <strong>{r.change}</strong>
-                    <span>{t("hub_check", lang)}</span>
+                    <FarmerChip lang={lang} />
                   </span>
                 ) : (
                   <span className={r.change === "–" || r.change == null ? "season-flat" : "season-change"}>{r.change ?? "—"}</span>

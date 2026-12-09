@@ -307,11 +307,6 @@ table.data-table .computed-cell { font-weight: 700; color: var(--night); backgro
 }
 .stat-note { font-weight: 500; color: var(--text-light); }
 .kpi-note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 6px; font-size: 13px; color: var(--text-light); }
-/* Amber "check with farmer": the same shared amber as "needs attention". */
-.check-chip {
-  display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
-  background: #fffaeb; border: 1.5px solid #f0b429; color: #5c3a00;
-}
 .stat-box { min-width: 100px; }
 .stat-label {
   font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.05em;
@@ -1193,7 +1188,6 @@ header.app-header.ph-head .brand { margin: 0; }
 .sc-value.negative { color: #b42318; }
 .sc-prev { font-size: 12px; color: var(--text-light); font-variant-numeric: tabular-nums; }
 .sc-change { font-size: 13px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; margin-top: 2px; }
-.sc-change .check-chip { font-size: 12px; }
 .sc-flat { color: var(--text-light); font-weight: 500; }
 
 /* Settings language picker: three equal segments with full names. */

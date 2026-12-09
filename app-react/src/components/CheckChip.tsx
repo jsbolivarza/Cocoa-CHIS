@@ -57,6 +57,17 @@ export function CheckChip({ reason, lang, confirmed }: { reason: CheckReason; la
   );
 }
 
+/** Plain "check with farmer" chip, for cues outside the check list: Profile
+ *  farm distribution (IMS area), Since last season card, Farmer history. */
+export function FarmerChip({ lang }: { lang: Lang }) {
+  return (
+    <span className="chk-chip is-farmer">
+      <CheckLevelIcon level="farmer" />
+      {t("hub_check", lang)}
+    </span>
+  );
+}
+
 /** "2 to check" beside a step: red when one of them is data to correct. */
 export function CheckCount({ n, severe, lang, compact }: { n: number; severe: boolean; lang: Lang; compact?: boolean }) {
   const label = t("chk_count", lang).replace("{n}", String(n));

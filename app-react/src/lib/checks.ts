@@ -7,11 +7,11 @@
 
 import { useEffect, useState } from "react";
 import type { HouseholdRecord } from "./dataModel";
-import type { CompareSummary } from "./compare";
+import { compareSummary, type CompareSummary } from "./compare";
 import { recordProgress } from "./recordProgress";
 import { syncConfigured, syncStatus } from "./sync";
 import { calcProfile, num } from "./calc";
-import { belowOfficialMonths } from "./checkConfirm";
+import { belowOfficialMonths, validConfirmations } from "./checkConfirm";
 
 /** Reasons about how the record was captured: shown as chips, but they don't
  *  put a household on the Needs checking list (JB 07.12.26: with real data
@@ -22,6 +22,17 @@ export type CheckReason =
   | "incomplete" | "not_uploaded" | "unknowns"
   | "no_area" | "no_sales" | "below_official" | "farm_loss" | "loss" | "labour"
   | "yield" | "price" | "cost";
+
+/** Rows of the "What the checks mean" box: chips and their explanation. */
+export const CHECK_INFO: [CheckReason[], string][] = [
+  [["loss", "farm_loss"], "chk_help_loss"],
+  [["no_area", "no_sales"], "chk_help_missing"],
+  [["below_official"], "chk_help_official"],
+  [["yield", "price", "cost"], "chk_help_unusual"],
+  [["labour"], "chk_help_labour"],
+  [["unknowns"], "chk_help_unknowns"],
+  [["incomplete", "not_uploaded"], "chk_help_process"],
+];
 
 /** Most days one person can work in a month. */
 const DAYS_IN_MONTH = 31;
@@ -130,4 +141,36 @@ export function usePendingUploads(records: Record<string, HouseholdRecord>): Set
     };
   }, [records]);
   return pending;
+}
+
+/* Checks when a step is marked complete (JB 09.12.26): the same rules as
+   Compare, each on the step where its values are entered. A warning, not a
+   lock: the coach corrects the data or marks the step complete anyway. */
+const STEP_CHECKS: Record<string, CheckReason[]> = {
+  profile: ["no_area", "labour"],
+  revenues: ["no_sales", "below_official", "price", "yield", "farm_loss"],
+  costs: ["loss", "cost"],
+  labour: ["labour"],
+};
+
+export interface StepIssue {
+  reason: CheckReason;
+  /** Answers marked "doesn't know" on this step (reason "unknowns"). */
+  unknownPaths?: string[];
+}
+
+/** What to check on a step before it is marked complete. Runs as if the step
+ *  were already complete, since some rules wait for that. Unusual values are
+ *  measured against every household on the device. */
+export function stepIssues(tab: string, rec: HouseholdRecord, records: Record<string, HouseholdRecord>): StepIssue[] {
+  const done = rec.meta.completedSteps ?? [];
+  const asDone: HouseholdRecord = { ...rec, meta: { ...rec.meta, completedSteps: done.includes(tab) ? done : [...done, tab] } };
+  const all = { ...records, [rec.meta.id]: asDone };
+  const own = STEP_CHECKS[tab] ?? [];
+  const confirmed = validConfirmations(asDone);
+  const found = checkReasons(Object.values(all).map(compareSummary), all, null).get(rec.meta.id) ?? [];
+  const out: StepIssue[] = found.filter((r) => own.includes(r) && !confirmed.has(r)).map((reason) => ({ reason }));
+  const unknownPaths = (rec.meta.unknownFields ?? []).filter((p) => p.startsWith(tab + "."));
+  if (unknownPaths.length) out.push({ reason: "unknowns", unknownPaths });
+  return out;
 }

@@ -55,6 +55,7 @@ export function NumberField({ path, value, step = "any" }: { path: string; value
         inputMode="decimal"
         step={step}
         className="field field-num"
+        data-path={path}
         disabled={unknown}
         placeholder={unknown ? dkLabel : undefined}
         value={unknown || value === "" || value == null ? "" : value}

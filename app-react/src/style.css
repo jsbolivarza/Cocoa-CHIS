@@ -1370,3 +1370,20 @@ button.chk-chip:focus-visible { outline: 2px solid var(--sky); outline-offset: 2
 .chk-note textarea { margin-top: 6px; resize: vertical; font-size: 0.95rem; }
 .chk-compliance { padding: 8px 10px; border-radius: 8px; background: #fffaeb; border: 1px solid #f0b429; color: #5c3a00; font-size: 0.9rem; }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ---------- Step checks on "Mark as complete" (09.12.26) ---------- */
+.step-checks {
+  margin: 0 0 14px; padding: 14px 16px; border-radius: 12px;
+  background: #fffaeb; border: 1px solid #f0b429;
+}
+.step-checks h3 { margin: 0 0 10px; font-size: 1rem; color: #5c3a00; }
+.step-checks > ul { list-style: none; margin: 0 0 12px; padding: 0; }
+.step-check { padding: 10px 0; border-top: 1px solid #f3d58a; }
+.step-check:first-child { border-top: 0; padding-top: 0; }
+.step-check .chk-chip { background: #fff; }
+.step-check-count { font-size: 0.85rem; font-weight: 600; color: #5c3a00; }
+.step-check-help { margin: 6px 0; font-size: 0.9rem; line-height: 1.45; color: var(--text); }
+.step-check-months { margin: 0 0 8px; padding-left: 18px; font-size: 0.9rem; color: var(--text); }
+.step-check-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.step-check-actions .btn { background: #fff; }
+.step-check-actions .btn-secondary { background: var(--tangerine); color: #fff; }

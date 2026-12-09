@@ -14,17 +14,30 @@ import { num } from "./calc";
 /** The only checks a coach can confirm; confirmed, they go to compliance. */
 export const COMPLIANCE_CHECKS: ReadonlySet<string> = new Set(["below_official"]);
 
-/** Months with cocoa sold below the government farmgate price, as
- *  "month:price" (empty when none or no official price applies). */
-export function belowOfficialMonths(rec: HouseholdRecord): string[] {
+export interface BelowOfficialRow {
+  /** Row index in revenues.cocoaSales. */
+  idx: number;
+  month: string;
+  price: number;
+  official: number;
+}
+
+/** Months with cocoa sold below the government farmgate price (empty when
+ *  none or no official price applies). */
+export function belowOfficialRows(rec: HouseholdRecord): BelowOfficialRow[] {
   if (!isKg(rec.meta.volumeUnit)) return [];
-  return (rec.revenues.cocoaSales ?? [])
-    .filter((m) => {
-      const ref = officialPrice(rec.meta.currencyUnit, rec.meta.season, m.month);
-      const p = num(m.price);
-      return ref != null && num(m.volume) > 0 && p > 0 && p < ref;
-    })
-    .map((m) => `${m.month}:${num(m.price)}`);
+  const out: BelowOfficialRow[] = [];
+  (rec.revenues.cocoaSales ?? []).forEach((m, idx) => {
+    const ref = officialPrice(rec.meta.currencyUnit, rec.meta.season, m.month);
+    const p = num(m.price);
+    if (ref != null && num(m.volume) > 0 && p > 0 && p < ref) out.push({ idx, month: m.month, price: p, official: ref });
+  });
+  return out;
+}
+
+/** The same months as "month:price". */
+export function belowOfficialMonths(rec: HouseholdRecord): string[] {
+  return belowOfficialRows(rec).map((r) => `${r.month}:${r.price}`);
 }
 
 /** The values a check looks at, as one string ("" for checks that can't be

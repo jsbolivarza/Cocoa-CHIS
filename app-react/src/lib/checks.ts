@@ -12,6 +12,7 @@ import { recordProgress } from "./recordProgress";
 import { syncConfigured, syncStatus } from "./sync";
 import { calcProfile, num } from "./calc";
 import { belowOfficialMonths, validConfirmations } from "./checkConfirm";
+import { imsComparisons } from "./imsArea";
 
 /** Reasons about how the record was captured: shown as chips, but they don't
  *  put a household on the Needs checking list (JB 07.12.26: with real data
@@ -20,13 +21,14 @@ export const PROCESS_REASONS: ReadonlySet<CheckReason> = new Set<CheckReason>(["
 
 export type CheckReason =
   | "incomplete" | "not_uploaded" | "unknowns"
-  | "no_area" | "no_sales" | "below_official" | "farm_loss" | "loss" | "labour"
+  | "no_area" | "area_ims" | "no_sales" | "below_official" | "farm_loss" | "loss" | "labour"
   | "yield" | "price" | "cost";
 
 /** Rows of the "What the checks mean" box: chips and their explanation. */
 export const CHECK_INFO: [CheckReason[], string][] = [
   [["loss", "farm_loss"], "chk_help_loss"],
   [["no_area", "no_sales"], "chk_help_missing"],
+  [["area_ims"], "chk_help_area_ims"],
   [["below_official"], "chk_help_official"],
   [["yield", "price", "cost"], "chk_help_unusual"],
   [["labour"], "chk_help_labour"],
@@ -47,6 +49,7 @@ function recordChecks(rec: HouseholdRecord, s: CompareSummary): CheckReason[] {
   const revenuesDone = done.includes("revenues");
   if (profileDone && !(s.cocoaArea > 0)) r.push("no_area");
   if (revenuesDone && !(s.cocoaVolume > 0)) r.push("no_sales");
+  if (imsComparisons(rec).some((c) => c.over)) r.push("area_ims");
   if (belowOfficialMonths(rec).length) r.push("below_official");
   if (revenuesDone && isFinite(s.netFarm) && s.netFarm < 0) r.push("farm_loss");
   if (labourProblems(rec).length) r.push("labour");
@@ -179,7 +182,7 @@ export function usePendingUploads(records: Record<string, HouseholdRecord>): Set
    Compare, each on the step where its values are entered. A warning, not a
    lock: the coach corrects the data or marks the step complete anyway. */
 const STEP_CHECKS: Record<string, CheckReason[]> = {
-  profile: ["no_area", "labour"],
+  profile: ["no_area", "area_ims", "labour"],
   revenues: ["no_sales", "below_official", "price", "yield", "farm_loss"],
   costs: ["loss", "cost"],
   labour: ["labour"],

@@ -16,6 +16,7 @@ import { TABS } from "../lib/tabs";
 import { stepIssues, type CheckReason, type StepIssue } from "../lib/checks";
 import { belowOfficialRows } from "../lib/checkConfirm";
 import { checkMessage } from "../lib/checkMessages";
+import { imsComparisons } from "../lib/imsArea";
 import type { HouseholdRecord } from "../lib/dataModel";
 import { StepIcon } from "./StepIcon";
 import { CheckConfirmDialog } from "./CheckConfirmDialog";
@@ -30,7 +31,8 @@ function goToField(path: string) {
 
 function IssueRow({ issue, record, lang, onConfirm }: { issue: StepIssue; record: HouseholdRecord; lang: Lang; onConfirm: (r: CheckReason) => void }) {
   const below = issue.reason === "below_official" ? belowOfficialRows(record) : [];
-  const firstPath = below.length ? `revenues.cocoaSales.${below[0].idx}.price` : issue.unknownPaths?.[0];
+  const ims = issue.reason === "area_ims" ? imsComparisons(record).find((c) => c.over) : undefined;
+  const firstPath = below.length ? `revenues.cocoaSales.${below[0].idx}.price` : ims ? ims.path : issue.unknownPaths?.[0];
   const m = checkMessage(issue, record, lang);
   return (
     <li className="step-check">

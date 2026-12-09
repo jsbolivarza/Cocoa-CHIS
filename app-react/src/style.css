@@ -1315,7 +1315,7 @@ td.cmp-check.is-open .chk-chip { display: block; width: fit-content; margin: 0 0
 }
 /* Values to check with the farmer: the shared "check with farmer" amber */
 .chk-chip.chk-loss, .chk-chip.chk-yield, .chk-chip.chk-price, .chk-chip.chk-cost,
-.chk-chip.chk-no_area, .chk-chip.chk-no_sales, .chk-chip.chk-below_official, .chk-chip.chk-farm_loss, .chk-chip.chk-labour {
+.chk-chip.chk-no_area, .chk-chip.chk-area_ims, .chk-chip.chk-no_sales, .chk-chip.chk-below_official, .chk-chip.chk-farm_loss, .chk-chip.chk-labour {
   background: #fffaeb; border-color: #f0b429; color: #5c3a00;
 }
 .empty-actions { margin-top: 12px; }

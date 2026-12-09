@@ -9,6 +9,7 @@ import type { HouseholdRecord } from "./dataModel";
 import { labourProblems, peerMedian, type StepIssue } from "./checks";
 import { belowOfficialRows } from "./checkConfirm";
 import { currencyCode } from "./officialPrices";
+import { imsComparisons } from "./imsArea";
 
 export interface CheckMessage {
   /** What looks wrong, with the household's figures. */
@@ -47,6 +48,22 @@ export function checkMessage(issue: StepIssue, rec: HouseholdRecord, lang: Lang)
   switch (issue.reason) {
     case "no_area":
       return msg(tx("msg_no_area"), tx("msg_no_area_todo"));
+    case "area_ims":
+      return msg(
+        tx("msg_area_ims"),
+        tx("msg_area_ims_todo"),
+        imsComparisons(rec)
+          .filter((c) => c.over)
+          .map((c) =>
+            tx(`msg_area_ims_${c.which}`, {
+              farmer: num(c.farmer),
+              ims: num(c.ims),
+              pct: `${c.share > 0 ? "+" : "−"}${Math.abs(Math.round(c.share * 100))}`,
+              limit: Math.round(c.limit * 100),
+              how: t(c.measured ? "msg_area_ims_measured" : "msg_area_ims_estimated", lang),
+            })
+          )
+      );
     case "no_sales":
       return msg(tx("msg_no_sales"), tx("msg_no_sales_todo"));
     case "below_official":

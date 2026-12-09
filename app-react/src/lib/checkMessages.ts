@@ -49,26 +49,23 @@ export function checkMessage(issue: StepIssue, rec: HouseholdRecord, lang: Lang)
     case "no_area":
       return msg(tx("msg_no_area"), tx("msg_no_area_todo"));
     case "area_ims": {
-      // Say which area differs: when the cocoa area matches, the gap is in the
-      // other crops or the fallow land (JB 09.12.26).
+      // Only the area that differs, as one line (JB 09.12.26: fewer rows to
+      // read). When the cocoa area matches, the advice points to the other
+      // crops and the fallow land.
       const comps = imsComparisons(rec);
-      const cocoa = comps.find((c) => c.which === "cocoa");
-      const farmOnly = !!cocoa && !cocoa.over;
-      const cocoaOnly = !comps.some((c) => c.which === "farm" && c.over) && comps.some((c) => c.which === "farm");
-      return msg(
-        farmOnly ? tx("msg_area_ims_farm_only", { cocoa: num(cocoa.farmer) }) : cocoaOnly ? tx("msg_area_ims_cocoa_only") : tx("msg_area_ims"),
-        tx(farmOnly ? "msg_area_ims_farm_todo" : "msg_area_ims_todo"),
-        comps
-          .filter((c) => c.over)
-          .map((c) =>
-            tx(`msg_area_ims_${c.which}`, {
-              farmer: num(c.farmer),
-              ims: num(c.ims),
-              diff: fill(t(c.share > 0 ? "msg_area_ims_more" : "msg_area_ims_less", lang), { pct: Math.abs(Math.round(c.share * 100)) }),
-              // No limit shown (JB 09.12.26): it would invite adjusting the value to fit.
-            })
-          )
-      );
+      const lines = comps
+        .filter((c) => c.over)
+        .map((c) =>
+          tx(`msg_area_ims_${c.which}`, {
+            farmer: num(c.farmer),
+            ims: num(c.ims),
+            diff: fill(t(c.share > 0 ? "msg_area_ims_more" : "msg_area_ims_less", lang), { pct: Math.abs(Math.round(c.share * 100)) }),
+            // No limit shown (JB 09.12.26): it would invite adjusting the value to fit.
+          })
+        );
+      const farmOnly = comps.some((c) => c.which === "cocoa" && !c.over);
+      const todo = tx(farmOnly ? "msg_area_ims_farm_todo" : "msg_area_ims_todo");
+      return lines.length === 1 ? msg(lines[0], todo) : msg(tx("msg_area_ims"), todo, lines);
     }
     case "no_sales":
       return msg(tx("msg_no_sales"), tx("msg_no_sales_todo"));

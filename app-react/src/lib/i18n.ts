@@ -272,7 +272,8 @@ export const STR: Record<string, StrEntry> = {
   cmp_expenditure: { en: "HH expenditure", fr: "Dépenses ménage", es: "Gastos del hogar" },
   cmp_gap: { en: "Income minus expenditure", fr: "Revenu moins dépenses", es: "Ingreso menos gastos" },
   cmp_per_person: { en: "Income per person", fr: "Revenu par personne", es: "Ingreso por persona" },
-  cmp_labour_days: { en: "Labour days (cocoa)", fr: "Jours de travail (cacao)", es: "Días de trabajo (cacao)" },
+  cmp_labour_days_hh: { en: "Household days (cocoa)", fr: "Jours du ménage (cacao)", es: "Días del hogar (cacao)" },
+  cmp_labour_days_hired: { en: "Hired days (cocoa)", fr: "Jours embauchés (cacao)", es: "Días contratados (cacao)" },
   cmp_gap_help: { en: "Income minus expenditure is net farm income less total household expenditure. A negative figure means the farm did not cover what the household spent.", fr: "Revenu moins dépenses correspond au revenu net de l'exploitation moins les dépenses totales du ménage. Un chiffre négatif signifie que l'exploitation n'a pas couvert les dépenses du ménage.", es: "Ingreso menos gastos es el ingreso neto de la finca menos el gasto total del hogar. Una cifra negativa significa que la finca no cubrió lo que gastó el hogar." },
 
   // Farmer history: seasonal records linked to the same farmer via "Start new season"

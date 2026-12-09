@@ -58,7 +58,8 @@ const COLUMNS: Column[] = [
   { key: "cmp_expenditure", group: "vf_group_farm", value: (s) => s.expenditure },
   { key: "cmp_gap", group: "vf_group_farm", neg: true, value: (s) => s.gap },
   { key: "cmp_per_person", group: "vf_group_farm", neg: true, value: (s) => s.perPerson },
-  { key: "cmp_labour_days", group: "vf_group_labour", plainAvg: true, value: (s) => s.labourDays },
+  { key: "cmp_labour_days_hh", group: "vf_group_labour", plainAvg: true, value: (s) => s.labourDaysHh },
+  { key: "cmp_labour_days_hired", group: "vf_group_labour", plainAvg: true, value: (s) => s.labourDaysHired },
   { key: "cmp_labour_share", group: "vf_group_labour", pct: true, value: (s) => s.labourShare },
 ];
 const CHECK_KEY = "cmp_check_col";

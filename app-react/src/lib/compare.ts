@@ -47,7 +47,10 @@ export interface CompareSummary {
   netFarm: number;
   expenditure: number;
   members: number;
-  labourDays: number;
+  /** Household (family) days on cocoa, as on Results. */
+  labourDaysHh: number;
+  /** Hired days on cocoa. */
+  labourDaysHired: number;
   returnOnLabour: number;
   /** What a kilo actually earns after it has been produced. */
   marginPerKg: number | null;
@@ -95,7 +98,8 @@ export function compareSummary(rec: HouseholdRecord): CompareSummary {
     netFarm: r.profitFarm,
     expenditure: r.expenditures.total,
     members,
-    labourDays: (r.labour.totalHhDaysCocoa || 0) + (r.labour.totalHiredDaysCocoa || 0),
+    labourDaysHh: r.labour.totalHhDaysCocoa || 0,
+    labourDaysHired: r.labour.totalHiredDaysCocoa || 0,
     returnOnLabour: r.returnOnLabourCocoa,
     marginPerKg: price == null || costKg == null ? null : price - costKg,
     gap: r.profitFarm - (r.expenditures.total || 0),

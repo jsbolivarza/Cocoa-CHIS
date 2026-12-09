@@ -20,7 +20,7 @@ export interface DistColumn {
 }
 
 /** Values that mean the same in any currency or area unit. */
-const UNIT_FREE = new Set(["cmp_labour_share", "cmp_labour_days", "cmp_cocoa_income_share"]);
+const UNIT_FREE = new Set(["cmp_labour_share", "cmp_labour_days_hh", "cmp_labour_days_hired", "cmp_cocoa_income_share"]);
 /** Percentages: shown with "%". */
 const PERCENT = new Set(["cmp_labour_share", "cmp_cocoa_income_share"]);
 /** Money values: the header names the currency only for these. */

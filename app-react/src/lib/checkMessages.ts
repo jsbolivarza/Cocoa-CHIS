@@ -48,22 +48,28 @@ export function checkMessage(issue: StepIssue, rec: HouseholdRecord, lang: Lang)
   switch (issue.reason) {
     case "no_area":
       return msg(tx("msg_no_area"), tx("msg_no_area_todo"));
-    case "area_ims":
+    case "area_ims": {
+      // Say which area differs: when the cocoa area matches, the gap is in the
+      // other crops or the fallow land (JB 09.12.26).
+      const comps = imsComparisons(rec);
+      const cocoa = comps.find((c) => c.which === "cocoa");
+      const farmOnly = !!cocoa && !cocoa.over;
+      const cocoaOnly = !comps.some((c) => c.which === "farm" && c.over) && comps.some((c) => c.which === "farm");
       return msg(
-        tx("msg_area_ims"),
-        tx("msg_area_ims_todo"),
-        imsComparisons(rec)
+        farmOnly ? tx("msg_area_ims_farm_only", { cocoa: num(cocoa.farmer) }) : cocoaOnly ? tx("msg_area_ims_cocoa_only") : tx("msg_area_ims"),
+        tx(farmOnly ? "msg_area_ims_farm_todo" : "msg_area_ims_todo"),
+        comps
           .filter((c) => c.over)
           .map((c) =>
             tx(`msg_area_ims_${c.which}`, {
               farmer: num(c.farmer),
               ims: num(c.ims),
-              pct: `${c.share > 0 ? "+" : "−"}${Math.abs(Math.round(c.share * 100))}`,
-              limit: Math.round(c.limit * 100),
-              how: t(c.measured ? "msg_area_ims_measured" : "msg_area_ims_estimated", lang),
+              diff: fill(t(c.share > 0 ? "msg_area_ims_more" : "msg_area_ims_less", lang), { pct: Math.abs(Math.round(c.share * 100)) }),
+              how: fill(t(c.measured ? "msg_area_ims_measured" : "msg_area_ims_estimated", lang), { limit: Math.round(c.limit * 100) }),
             })
           )
       );
+    }
     case "no_sales":
       return msg(tx("msg_no_sales"), tx("msg_no_sales_todo"));
     case "below_official":
@@ -80,9 +86,9 @@ export function checkMessage(issue: StepIssue, rec: HouseholdRecord, lang: Lang)
       return msg(tx(`msg_${issue.reason}`, v), tx(`msg_${issue.reason}_todo`));
     }
     case "loss":
-      return msg(tx("msg_loss", { cost: num(s.cocoaCost), revenue: num(s.cocoaRevenue), net: num(s.netCocoa) }), tx("msg_loss_todo"));
+      return msg(tx("msg_loss", { cost: num(s.cocoaCost), revenue: num(s.cocoaRevenue), net: num(Math.abs(s.netCocoa)) }), tx("msg_loss_todo"));
     case "farm_loss":
-      return msg(tx("msg_farm_loss", { net: num(s.netFarm) }), tx("msg_farm_loss_todo"));
+      return msg(tx("msg_farm_loss", { net: num(Math.abs(s.netFarm)) }), tx("msg_farm_loss_todo"));
     case "labour":
       return msg(
         tx("msg_labour"),

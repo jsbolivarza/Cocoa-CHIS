@@ -28,6 +28,17 @@ export type CheckReason =
  *  other check is amber "check with farmer". */
 export const SEVERE_CHECKS = new Set<CheckReason>(["labour", "no_area", "no_sales"]);
 
+/** Values to check with the farmer: amber chip. */
+const FARMER_CHECKS = new Set<CheckReason>(["loss", "farm_loss", "yield", "price", "cost", "area_ims", "below_official"]);
+
+/** Chip level: data to correct, check with farmer, confirmed, or a process chip. */
+export type CheckLevel = "fix" | "farmer" | "done" | "plain";
+export function checkLevel(reason: CheckReason, confirmed?: { note: string }): CheckLevel {
+  if (confirmed) return "done";
+  if (SEVERE_CHECKS.has(reason)) return "fix";
+  return FARMER_CHECKS.has(reason) ? "farmer" : "plain";
+}
+
 /** Rows of the "What the checks mean" box: chips and their explanation. */
 export const CHECK_INFO: [CheckReason[], string][] = [
   [["loss", "farm_loss"], "chk_help_loss"],

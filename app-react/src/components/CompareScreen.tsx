@@ -1,14 +1,14 @@
 /* CompareScreen.tsx
    Ported from renderCompareScreen()/wireCompareFilters() in docs/js/app.js. */
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useAppStore } from "../store/appStore";
 import { t, type Lang } from "../lib/i18n";
 import { compareSummary, type CompareSummary } from "../lib/compare";
 import { fmt, fmtDec, columnDecimals } from "../lib/format";
 import { CompareDistribution, MONEY, MONEY_TOTAL } from "./CompareDistribution";
-import { CheckChip } from "./CheckChip";
-import { checkReasons, usePendingUploads, PROCESS_REASONS, CHECK_INFO, type CheckReason } from "../lib/checks";
+import { CheckChip, CheckLevelIcon } from "./CheckChip";
+import { checkReasons, usePendingUploads, PROCESS_REASONS, CHECK_INFO, checkLevel, type CheckReason } from "../lib/checks";
 import { validConfirmations } from "../lib/checkConfirm";
 import type { ConfirmedCheck } from "../lib/dataModel";
 import { useMediaQuery } from "../lib/useMediaQuery";
@@ -256,6 +256,7 @@ function FilterChip({
   onSelect,
   onClear,
   labelOf = (o) => o,
+  leadOf,
 }: {
   labelKey: string;
   lang: Lang;
@@ -265,10 +266,13 @@ function FilterChip({
   onClear: () => void;
   /** Text shown for an option (default: the option itself). */
   labelOf?: (o: string) => string;
+  /** Shown before the chosen value (the check filter: the check's icon). */
+  leadOf?: (o: string) => ReactNode;
 }) {
   if (value) {
     return (
       <button type="button" className="filter-chip is-on" onClick={onClear}>
+        {leadOf?.(value)}
         {labelOf(value)}
         <span className="chip-x" aria-hidden="true">
           &times;
@@ -493,6 +497,14 @@ export function CompareScreen() {
           options={checkOptions}
           value={activeCheck}
           labelOf={(r) => `${t(`chk_${r}`, lang)}${r === activeCheck ? "" : ` (${checkCounts.get(r)})`}`}
+          leadOf={(r) => {
+            const lv = checkLevel(r as CheckReason);
+            return lv === "plain" ? null : (
+              <span className={`filter-chip-icon is-${lv}`}>
+                <CheckLevelIcon level={lv} />
+              </span>
+            );
+          }}
           onSelect={setCheckFilter}
           onClear={() => setCheckFilter("")}
         />
@@ -672,7 +684,7 @@ export function CompareScreen() {
                     <td className={`cmp-check${open ? " is-open" : ""}`}>
                       {/* Labels only: a price below the official price is confirmed on
                           the Revenues step (Mark as complete), with the farmer (JB 09.12.26).
-                          A confirmed one shows grey with a tick and its note on hover. */}
+                          A confirmed one shows grey with a tick; tapping it shows its note. */}
                       {shown.map((r) => {
                         return <CheckChip key={r} reason={r} lang={lang} confirmed={done?.get(r)} />;
                       })}
@@ -684,7 +696,7 @@ export function CompareScreen() {
                           aria-label={open ? t("cmp_checks_less", lang) : `${t("cmp_checks_all", lang)} (${ordered.length})`}
                           onClick={() => setChecksOpen(open ? null : s.id)}
                         >
-                          {open ? "−" : `+${ordered.length - 1}`}
+                          {open ? "▴" : `+${ordered.length - 1} ▾`}
                         </button>
                       )}
                     </td>

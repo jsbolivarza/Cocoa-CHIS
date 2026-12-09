@@ -619,13 +619,16 @@ tr.months-more td {
 .cmp-dist-list-title { margin: 18px 0 6px; }
 .cmp-dist-list { list-style: none; margin: 0; padding: 0; }
 .cmp-dist-list li {
-  display: flex; justify-content: space-between; align-items: center; gap: 10px;
-  min-height: 40px; border-bottom: 1px solid var(--border); font-size: 0.9rem;
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 10px;
+  min-height: 40px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 0.9rem;
 }
+/* Check chips on their own line under the name (phone list). */
+.cmp-dist-checks { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; }
+.cmp-dist-checks.is-open { flex-direction: column; align-items: flex-start; }
 .cmp-dist-list .cmp-open {
   padding: 0; border: 0; background: none; cursor: pointer; font: inherit; font-weight: 600;
   color: var(--night); text-align: left; text-decoration: none; text-underline-offset: 3px;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1 1 0;
 }
 .cmp-dist-val { font-weight: 600; font-variant-numeric: tabular-nums; flex: none; color: var(--night); }
 .cmp-dist-val.negative { color: var(--flower); }

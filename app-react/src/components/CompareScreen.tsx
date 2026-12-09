@@ -612,41 +612,6 @@ export function CompareScreen() {
       </th>
     );
   };
-  // A household's check chips, in the table and in the phone list. One chip
-  // and "+n" keeps the row short; "+n" opens all of them (JB 07.12.26: hover
-  // was too slow, and touch screens have none). Order: open value checks,
-  // confirmed ones, then process chips. Labels only: a price below the
-  // official price is confirmed on the Revenues step, with the farmer.
-  const checkChips = (id: string) => {
-    const all = reasons.get(id) ?? [];
-    const done = confirmed.get(id);
-    const ordered = [
-      ...all.filter((r) => isOpenCheck(id, r)),
-      ...all.filter((r) => done?.has(r)),
-      ...all.filter((r) => PROCESS_REASONS.has(r)),
-    ];
-    if (!ordered.length) return null;
-    const open = checksOpen === id;
-    return (
-      <>
-        {(open ? ordered : ordered.slice(0, 1)).map((r) => (
-          <CheckChip key={r} reason={r} lang={lang} confirmed={done?.get(r)} />
-        ))}
-        {ordered.length > 1 && (
-          <button
-            type="button"
-            className="chk-more"
-            aria-expanded={open}
-            aria-label={open ? t("cmp_checks_less", lang) : `${t("cmp_checks_all", lang)} (${ordered.length})`}
-            onClick={() => setChecksOpen(open ? null : id)}
-          >
-            {open ? "▴" : `+${ordered.length - 1} ▾`}
-          </button>
-        )}
-      </>
-    );
-  };
-
   const distribution = (variant: "phone" | "panel" | "strip") => (
     <CompareDistribution
       list={list}
@@ -657,10 +622,6 @@ export function CompareScreen() {
       lang={lang}
       onPickBand={pickBand}
       onOpen={openRecord}
-      renderChecks={(id) => {
-        const c = checkChips(id);
-        return c && <div className={`cmp-dist-checks${checksOpen === id ? " is-open" : ""}`}>{c}</div>;
-      }}
       variant={variant}
     />
   );
@@ -704,7 +665,43 @@ export function CompareScreen() {
                     {s.producer || t("unnamed_household", lang)}
                   </button>
                 </td>
-                <td className={`cmp-check${checksOpen === s.id ? " is-open" : ""}`}>{checkChips(s.id)}</td>
+                {(() => {
+                  // One chip and "+n" keeps the column narrow and the row on one
+                  // line; "+n" opens all of them in the row (JB 07.12.26: hover
+                  // was too slow, and touch screens have none). Value checks first.
+                  // Order: open value checks, confirmed ones, then process chips.
+                  // Only "below official price" opens the confirm dialog (JB 09.12.26).
+                  const all = reasons.get(s.id) ?? [];
+                  const done = confirmed.get(s.id);
+                  const ordered = [
+                    ...all.filter((r) => isOpenCheck(s.id, r)),
+                    ...all.filter((r) => done?.has(r)),
+                    ...all.filter((r) => PROCESS_REASONS.has(r)),
+                  ];
+                  const open = checksOpen === s.id;
+                  const shown = open ? ordered : ordered.slice(0, 1);
+                  return (
+                    <td className={`cmp-check${open ? " is-open" : ""}`}>
+                      {/* Labels only: a price below the official price is confirmed on
+                          the Revenues step (Mark as complete), with the farmer (JB 09.12.26).
+                          A confirmed one shows grey with a tick; tapping it shows its note. */}
+                      {shown.map((r) => {
+                        return <CheckChip key={r} reason={r} lang={lang} confirmed={done?.get(r)} />;
+                      })}
+                      {ordered.length > 1 && (
+                        <button
+                          type="button"
+                          className="chk-more"
+                          aria-expanded={open}
+                          aria-label={open ? t("cmp_checks_less", lang) : `${t("cmp_checks_all", lang)} (${ordered.length})`}
+                          onClick={() => setChecksOpen(open ? null : s.id)}
+                        >
+                          {open ? "▴" : `+${ordered.length - 1} ▾`}
+                        </button>
+                      )}
+                    </td>
+                  );
+                })()}
                 {cols.slice(1).map((c) => {
                   if (c.key === "cmp_units") return <td key={c.key}>{(s.currency || "—") + " / " + (s.areaUnit || "—")}</td>;
                   const v = c.value(s);

@@ -9,7 +9,7 @@
    household. The LIRP benchmark line is left for when benchmarks can be
    set (JB). */
 
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useState, type CSSProperties } from "react";
 import { t, type Lang } from "../lib/i18n";
 import { fmt, fmtDec, columnDecimals } from "../lib/format";
 import type { CompareSummary } from "../lib/compare";
@@ -90,7 +90,7 @@ function short(n: number): string {
  *  "panel": beside (desktop) or above (iPad) the table, which already lists
  *  the households, so no list; a band tap filters the table. */
 export function CompareDistribution({
-  list, columns, metricKey, onMetric, mixedUnits, lang, onPickBand, onOpen, renderChecks, variant = "phone",
+  list, columns, metricKey, onMetric, mixedUnits, lang, onPickBand, onOpen, variant = "phone",
 }: {
   variant?: "phone" | "panel" | "strip";
   list: CompareSummary[];
@@ -101,8 +101,6 @@ export function CompareDistribution({
   lang: Lang;
   onPickBand: (key: string, lo: number | null, hi: number | null) => void;
   onOpen: (id: string) => void;
-  /** Check chips under the name in the phone list (JB 09.12.26). */
-  renderChecks?: (id: string) => ReactNode;
 }) {
   const [shown, setShown] = useState(PAGE);
   const col = columns.find((c) => c.key === metricKey) ?? columns[0];
@@ -180,7 +178,6 @@ export function CompareDistribution({
                   {s.producer || t("unnamed_household", lang)}
                 </button>
                 <span className={`cmp-dist-val${v < 0 ? " negative" : ""}`}>{show(v)}</span>
-                {renderChecks?.(s.id)}
               </li>
             ))}
           </ol>

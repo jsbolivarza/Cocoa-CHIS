@@ -7,6 +7,7 @@ import { t, type Lang } from "../lib/i18n";
 import { compareSummary, type CompareSummary } from "../lib/compare";
 import { fmt, fmtDec, columnDecimals } from "../lib/format";
 import { CompareDistribution, MONEY, MONEY_TOTAL } from "./CompareDistribution";
+import { CheckChip } from "./CheckChip";
 import { checkReasons, usePendingUploads, PROCESS_REASONS, CHECK_INFO, type CheckReason } from "../lib/checks";
 import { validConfirmations } from "../lib/checkConfirm";
 import type { ConfirmedCheck } from "../lib/dataModel";
@@ -472,7 +473,7 @@ export function CompareScreen() {
           <div key={help} className="cmp-check-info-row">
             <dt>
               {chips.map((r) => (
-                <span key={r} className={`chk-chip chk-${r}`}>{t(`chk_${r}`, lang)}</span>
+                <CheckChip key={r} reason={r} lang={lang} />
               ))}
             </dt>
             <dd>{t(help, lang)}</dd>
@@ -673,14 +674,7 @@ export function CompareScreen() {
                           the Revenues step (Mark as complete), with the farmer (JB 09.12.26).
                           A confirmed one shows grey with a tick and its note on hover. */}
                       {shown.map((r) => {
-                        const c = done?.get(r);
-                        return (
-                          <span key={r} className={`chk-chip chk-${r}${c ? " is-confirmed" : ""}`} title={c ? c.note : undefined}>
-                            {c && <span aria-hidden="true">✓ </span>}
-                            {t(`chk_${r}`, lang)}
-                            {c && <span className="visually-hidden"> ({t("chk_confirmed", lang)}: {c.note})</span>}
-                          </span>
-                        );
+                        return <CheckChip key={r} reason={r} lang={lang} confirmed={done?.get(r)} />;
                       })}
                       {ordered.length > 1 && (
                         <button

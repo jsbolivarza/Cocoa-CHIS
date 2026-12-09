@@ -11,6 +11,8 @@ import { t } from "../lib/i18n";
 import { TAB_LABEL_KEY } from "../lib/tabs";
 import { stepState } from "../lib/recordProgress";
 import { Brand } from "./Brand";
+import { CheckCount } from "./CheckChip";
+import { useStepIssueCounts } from "../lib/checks";
 import { calcResults } from "../lib/calc";
 import { fmt } from "../lib/format";
 import { CAPTURE_TABS, incompleteSteps, stepSummary } from "../lib/stepSummary";
@@ -68,6 +70,7 @@ export function HouseholdRail({ compact }: { compact: boolean }) {
   const saveStatus = useAppStore((s) => s.saveStatus);
   const savedAt = useAppStore((s) => s.savedAt);
   const online = useOnline();
+  const counts = useStepIssueCounts(record, records, CAPTURE_TABS);
   if (!record) return null;
 
   const res = calcResults(record);
@@ -88,7 +91,9 @@ export function HouseholdRail({ compact }: { compact: boolean }) {
   const steps = CAPTURE_TABS.map((tab) => {
     const state = stepState(record, tab);
     const sub = state === "empty" ? t("status_not_started", lang) : stepSummary(record, res, tab, lang);
-    return { tab, state, sub, label: t(TAB_LABEL_KEY[tab], lang) };
+    // Checks only once the step has data (JB 09.12.26).
+    const check = state !== "empty" && counts[tab]?.n ? counts[tab] : null;
+    return { tab, state, sub, check, label: t(TAB_LABEL_KEY[tab], lang) };
   });
   const resultsSub = open.length
     ? `${open.length} ${t("status_results_open", lang)}`
@@ -161,8 +166,8 @@ export function HouseholdRail({ compact }: { compact: boolean }) {
               type="button"
               className={`hh-step is-${look}${isCurrent ? " is-selected" : ""}`}
               aria-current={isCurrent ? "page" : undefined}
-              aria-label={compact ? `${s.label}: ${s.sub}` : undefined}
-              title={compact ? `${s.label}: ${s.sub}` : undefined}
+              aria-label={compact ? `${s.label}: ${s.sub}${s.check ? ` · ${t("chk_count", lang).replace("{n}", String(s.check.n))}` : ""}` : undefined}
+              title={compact ? `${s.label}: ${s.sub}${s.check ? ` · ${t("chk_count", lang).replace("{n}", String(s.check.n))}` : ""}` : undefined}
               onClick={() => switchTab(s.tab)}
             >
               <span className="hh-step-dot" aria-hidden="true">
@@ -170,10 +175,14 @@ export function HouseholdRail({ compact }: { compact: boolean }) {
               </span>
               {/* Collapsed rail: a short name under each number, so nobody
                   has to remember (or say over the phone) "tap the 3". */}
+              {compact && s.check && <CheckCount n={s.check.n} severe={s.check.severe} lang={lang} compact />}
               {compact && <span className="hh-step-short" aria-hidden="true">{t(`step_short_${s.tab}`, lang)}</span>}
               {!compact && (
                 <span className="hh-step-text">
-                  <span className="hh-step-label">{s.label}</span>
+                  <span className="hh-step-row">
+                    <span className="hh-step-label">{s.label}</span>
+                    {s.check && <CheckCount n={s.check.n} severe={s.check.severe} lang={lang} />}
+                  </span>
                   <span className="hh-step-sub">{s.sub}</span>
                 </span>
               )}

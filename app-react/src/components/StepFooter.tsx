@@ -20,6 +20,7 @@ import { imsComparisons } from "../lib/imsArea";
 import type { HouseholdRecord } from "../lib/dataModel";
 import { StepIcon } from "./StepIcon";
 import { CheckConfirmDialog } from "./CheckConfirmDialog";
+import { CheckChip } from "./CheckChip";
 
 /** Scrolls to a number field by its record path and puts the cursor in it. */
 function goToField(path: string) {
@@ -34,7 +35,9 @@ function goToField(path: string) {
 function LabourOnProfile({ lang, onGo }: { lang: Lang; onGo: () => void }) {
   return (
     <li className="step-check">
-      <h4 className="step-check-title">{t("chk_labour", lang)}</h4>
+      <h4 className="step-check-title">
+        <CheckChip reason="labour" lang={lang} />
+      </h4>
       <p className="step-check-help">{t("msg_labour_profile", lang)}</p>
       <div className="step-check-actions">
         <button type="button" className="btn" onClick={onGo}>
@@ -52,7 +55,9 @@ function IssueRow({ issue, record, lang, onConfirm }: { issue: StepIssue; record
   const m = checkMessage(issue, record, lang);
   return (
     <li className="step-check">
-      <h4 className="step-check-title">{t(`chk_${issue.reason}`, lang)}</h4>
+      <h4 className="step-check-title">
+        <CheckChip reason={issue.reason} lang={lang} />
+      </h4>
       <p className="step-check-help">{m.what}</p>
       {m.lines.length > 0 && (
         <ul className="step-check-months">

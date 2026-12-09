@@ -63,9 +63,9 @@ body.theme-quiet .hh-step.is-selected .hh-step-label { color: var(--q-accent); f
 body.theme-quiet .hh-step-dot { background: #fff; border-color: var(--q-line); color: var(--q-muted); }
 body.theme-quiet .hh-step.is-done .hh-step-dot { background: var(--q-done); border-color: var(--q-done); color: #fff; }
 body.theme-quiet .hh-step.is-current .hh-step-dot { background: var(--q-accent); border-color: var(--q-accent); color: #fff; }
-body.theme-quiet .hh-step.is-attention .hh-step-dot { background: #fff; border: 2px solid var(--q-amber); color: #7a5300; }
+body.theme-quiet .hh-step.is-attention .hh-step-dot { background: #fff; border: 2px solid var(--grey); color: var(--q-muted); }
 body.theme-quiet .hh-step.is-results .hh-step-dot { background: var(--q-ink); border-color: var(--q-ink); color: #fff; }
-body.theme-quiet .hh-step.is-attention .hh-step-sub, body.theme-quiet .hh-step-sub.is-warn { color: #7a5300; }
+body.theme-quiet .hh-step-sub.is-warn { color: #7a5300; }
 body.theme-quiet .hh-step.is-current .hh-step-sub { color: var(--q-muted); }
 body.theme-quiet .hub-progress .is-attention { background: var(--q-amber); opacity: 0.55; }
 body.theme-quiet .hub-progress .is-current { background: var(--q-accent); }

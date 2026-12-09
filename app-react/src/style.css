@@ -1358,6 +1358,18 @@ table.data-table.labour-compact td .num-wrap, table.data-table.labour-compact td
 }
 
 /* ---------- Checks confirmed with the farmer (09.12.26) ---------- */
+/* Cannot be right: Fairtrade flower red, "!" in the text (JB 09.12.26). */
+.chk-chip.chk-severe, .chk-count.chk-severe { background: var(--flower-tint); border-color: var(--flower); color: #8a0f2e; }
+/* "2 to check" beside a step (rail, phone step strip). */
+.chk-count {
+  display: inline-flex; align-items: center; flex: none; padding: 0 7px; border-radius: 999px;
+  font-size: 11.5px; font-weight: 700; line-height: 1.6; white-space: nowrap;
+  background: #fffaeb; border: 1px solid #f0b429; color: #5c3a00;
+}
+.hh-step-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.hh-step-row .hh-step-label { min-width: 0; }
+.hh-step .chk-count[title] { margin: 2px 0; }
+.nav-btn .chk-count { margin-left: 4px; }
 .chk-chip.is-confirmed, .chk-chip.is-confirmed[class*="chk-"] { background: var(--card-alt); border-color: #d5d8d2; color: #4a4f47; }
 .chk-confirm { max-width: 440px; }
 .chk-confirm h3 { margin: 0 0 2px; color: var(--night); }
@@ -1386,6 +1398,6 @@ table.data-table.labour-compact td .num-wrap, table.data-table.labour-compact td
 .step-check-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .step-check-actions .btn { background: #fff; }
 .step-check-actions .btn-secondary { background: var(--tangerine); color: #fff; }
-.step-check-title { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 0.95rem; color: var(--night); }
-.step-check-title::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 999px; background: #f0b429; }
+.step-check-title { margin: 0 0 6px; font-size: 0.95rem; }
+.step-check-title .chk-chip { font-size: 13px; padding: 2px 10px; }
 .step-check-todo { font-weight: 600; }

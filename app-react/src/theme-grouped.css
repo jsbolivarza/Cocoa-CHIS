@@ -70,10 +70,11 @@ body.theme-grouped .hh-steps > .hh-step:nth-child(4) .hh-step-dot { background: 
 body.theme-grouped .hh-steps > .hh-step:nth-child(5) .hh-step-dot { background: #8257c9; }
 body.theme-grouped .hh-steps > .hh-step:nth-child(6) .hh-step-dot { background: #16706f; }
 body.theme-grouped .hh-steps > .hh-step:nth-child(7) .hh-step-dot { background: #1f2430; }
-/* Status beside the label: amber dot = has data, not marked complete */
+/* Status beside the label: grey dot = has data, not marked complete. Amber
+   and red belong to the check chips (JB 09.12.26). */
 body.theme-grouped .hh-step.is-attention .hh-step-label::after {
   content: ""; display: inline-block; width: 8px; height: 8px; margin-left: 8px; vertical-align: middle;
-  border-radius: 999px; background: var(--q-amber);
+  border-radius: 999px; background: var(--grey);
 }
 body.theme-grouped .hh-step-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body.theme-grouped .hh-step.is-done .hh-step-label { color: var(--q-ink); }

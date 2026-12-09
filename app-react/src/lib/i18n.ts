@@ -170,6 +170,8 @@ export const STR: Record<string, StrEntry> = {
   step_checks_title: { en: "Check before marking complete", fr: "À vérifier avant de marquer terminé", es: "Revisar antes de marcar como terminado" },
   step_checks_none: { en: "Nothing left to check on this step", fr: "Plus rien à vérifier sur cette étape", es: "Nada más que revisar en este paso" },
   step_complete_anyway: { en: "Mark complete anyway", fr: "Marquer terminé quand même", es: "Marcar como terminado de todos modos" },
+  chk_severe: { en: "cannot be right", fr: "ne peut pas être juste", es: "no puede ser correcto" },
+  chk_count: { en: "{n} to check", fr: "{n} à vérifier", es: "{n} por revisar" },
   step_go_to_labour: { en: "Go to Labour", fr: "Aller à Main d'œuvre", es: "Ir a Mano de obra" },
   step_go_to_field: { en: "Go to field", fr: "Aller au champ", es: "Ir al campo" },
   chk_official_price: { en: "official price", fr: "prix officiel", es: "precio oficial" },

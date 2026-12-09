@@ -5,7 +5,7 @@
    list. The limits are placeholders until the validation proposal is
    decided. */
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { HouseholdRecord } from "./dataModel";
 import { compareSummary, type CompareSummary } from "./compare";
 import { recordProgress } from "./recordProgress";
@@ -23,6 +23,10 @@ export type CheckReason =
   | "incomplete" | "not_uploaded" | "unknowns"
   | "no_area" | "area_ims" | "no_sales" | "below_official" | "farm_loss" | "loss" | "labour"
   | "yield" | "price" | "cost";
+
+/** Values that cannot be right: red chip with "!" (JB 09.12.26). Every
+ *  other check is amber "check with farmer". */
+export const SEVERE_CHECKS = new Set<CheckReason>(["labour", "no_area", "no_sales"]);
 
 /** Rows of the "What the checks mean" box: chips and their explanation. */
 export const CHECK_INFO: [CheckReason[], string][] = [
@@ -202,13 +206,40 @@ export interface StepIssue {
  *  were already complete, since some rules wait for that. Unusual values are
  *  measured against every household on the device. */
 export function stepIssues(tab: string, rec: HouseholdRecord, records: Record<string, HouseholdRecord>): StepIssue[] {
+  return issuesWith(tab, rec, records, otherSummaries(rec, records));
+}
+
+/** Summaries of every other household on the device (the same for each step). */
+function otherSummaries(rec: HouseholdRecord, records: Record<string, HouseholdRecord>): CompareSummary[] {
+  return Object.values(records).filter((r) => r.meta.id !== rec.meta.id).map(compareSummary);
+}
+
+export type StepCounts = Record<string, { n: number; severe: boolean }>;
+
+/** Checks per step of the open household, for the rail and the phone step strip. */
+export function useStepIssueCounts(record: HouseholdRecord | null, records: Record<string, HouseholdRecord>, tabs: readonly string[]): StepCounts {
+  return useMemo(() => (record ? stepIssueCounts(record, records, tabs) : {}), [record, records, tabs]);
+}
+
+/** Number of checks found per step, and whether one cannot be right (rail). */
+export function stepIssueCounts(rec: HouseholdRecord, records: Record<string, HouseholdRecord>, tabs: readonly string[]): StepCounts {
+  const others = otherSummaries(rec, records);
+  return Object.fromEntries(
+    tabs.map((tab) => {
+      const list = issuesWith(tab, rec, records, others);
+      return [tab, { n: list.length, severe: list.some((i) => SEVERE_CHECKS.has(i.reason)) }];
+    })
+  );
+}
+
+function issuesWith(tab: string, rec: HouseholdRecord, records: Record<string, HouseholdRecord>, others: CompareSummary[]): StepIssue[] {
   const done = rec.meta.completedSteps ?? [];
   const asDone: HouseholdRecord = { ...rec, meta: { ...rec.meta, completedSteps: done.includes(tab) ? done : [...done, tab] } };
   const all = { ...records, [rec.meta.id]: asDone };
   const own = STEP_CHECKS[tab] ?? [];
   const confirmed = validConfirmations(asDone);
-  const summaries = Object.values(all).map(compareSummary);
-  const summary = summaries.find((x) => x.id === rec.meta.id) ?? compareSummary(asDone);
+  const summary = compareSummary(asDone);
+  const summaries = [...others, summary];
   const found = checkReasons(summaries, all, null).get(rec.meta.id) ?? [];
   const out: StepIssue[] = found.filter((r) => own.includes(r) && !confirmed.has(r)).map((reason) => ({ reason, summaries, summary }));
   const unknownPaths = (rec.meta.unknownFields ?? []).filter((p) => p.startsWith(tab + "."));

@@ -206,6 +206,7 @@ export const STR: Record<string, StrEntry> = {
   filter_more: { en: "More filters", fr: "Plus de filtres", es: "Más filtros" },
   filter_fewer: { en: "Fewer filters", fr: "Moins de filtres", es: "Menos filtros" },
   filter_clear_all: { en: "Clear all", fr: "Tout effacer", es: "Borrar todo" },
+  filter_check: { en: "Check", fr: "Vérification", es: "Verificación" },
   vf_group_cocoa: { en: "Cocoa", fr: "Cacao", es: "Cacao" },
   vf_group_farm: { en: "Farm and household", fr: "Exploitation et ménage", es: "Finca y hogar" },
   vf_group_labour: { en: "Labour", fr: "Main-d'œuvre", es: "Mano de obra" },

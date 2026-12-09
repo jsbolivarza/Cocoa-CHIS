@@ -254,6 +254,7 @@ function FilterChip({
   value,
   onSelect,
   onClear,
+  labelOf = (o) => o,
 }: {
   labelKey: string;
   lang: Lang;
@@ -261,11 +262,13 @@ function FilterChip({
   value: string;
   onSelect: (v: string) => void;
   onClear: () => void;
+  /** Text shown for an option (default: the option itself). */
+  labelOf?: (o: string) => string;
 }) {
   if (value) {
     return (
       <button type="button" className="filter-chip is-on" onClick={onClear}>
-        {value}
+        {labelOf(value)}
         <span className="chip-x" aria-hidden="true">
           &times;
         </span>
@@ -282,7 +285,7 @@ function FilterChip({
         <option value="">{t("filter_all", lang)}</option>
         {options.map((o) => (
           <option key={o} value={o}>
-            {o}
+            {labelOf(o)}
           </option>
         ))}
       </select>
@@ -292,7 +295,8 @@ function FilterChip({
 
 /* Filters and sorting survive opening a household from the table and
    coming back (the screen unmounts in between); kept for this session only. */
-const kept: { filters: Filters; sort: SortState | null; valueFilters: ValueFilter[]; distKey: string; distOpen: boolean; view: "check" | "all"; moreCols: boolean; moreFilters: boolean } = {
+const kept: { filters: Filters; sort: SortState | null; valueFilters: ValueFilter[]; distKey: string; distOpen: boolean; view: "check" | "all"; moreCols: boolean; moreFilters: boolean; checkFilter: string } = {
+  checkFilter: "",
   view: "check", // coach's data-quality view first (JB 07.12.26)
   moreCols: false,
   moreFilters: false,
@@ -315,6 +319,8 @@ export function CompareScreen() {
   const [distKey, setDistKey] = useState<string>(kept.distKey);
   const [distOpen, setDistOpen] = useState<boolean>(kept.distOpen);
   const [view, setView] = useState<"check" | "all">(kept.view);
+  /** Only households with this check (JB 09.12.26); kept for the session. */
+  const [checkFilter, setCheckFilter] = useState<string>(kept.checkFilter);
   const [moreCols, setMoreCols] = useState<boolean>(kept.moreCols);
   const [moreFilters, setMoreFilters] = useState<boolean>(kept.moreFilters);
   /** Household whose check chips are all shown (one row at a time). */
@@ -328,8 +334,8 @@ export function CompareScreen() {
   // upright iPad: collapsible strip above it (too narrow for both side by side).
   const hasSide = useMediaQuery(SIDE_PANEL_QUERY);
   useEffect(() => {
-    Object.assign(kept, { filters, sort, valueFilters, distKey, distOpen, view, moreCols, moreFilters });
-  }, [filters, sort, valueFilters, distKey, distOpen, view, moreCols, moreFilters]);
+    Object.assign(kept, { filters, sort, valueFilters, distKey, distOpen, view, moreCols, moreFilters, checkFilter });
+  }, [filters, sort, valueFilters, distKey, distOpen, view, moreCols, moreFilters, checkFilter]);
   // A tapped band replaces an earlier band (or range) on the same value,
   // so tapping another band moves the selection instead of narrowing to none.
   const pickBand = (key: string, lo: number | null, hi: number | null) =>
@@ -413,12 +419,26 @@ export function CompareScreen() {
   const confirmed = new Map(summaries.map((s) => [s.id, records[s.id] ? validConfirmations(records[s.id]) : new Map<string, ConfirmedCheck>()]));
   const isOpenCheck = (id: string, r: CheckReason) => !PROCESS_REASONS.has(r) && !confirmed.get(id)?.has(r);
   const toCheck = filtered.filter((s) => (reasons.get(s.id) ?? []).some((r) => isOpenCheck(s.id, r)));
-  const list = view === "check" ? toCheck : filtered;
+  const base = view === "check" ? toCheck : filtered;
+  // Check filter: in Needs checking only open checks count; in All households
+  // every chip does (confirmed prices and process chips too).
+  const hasCheck = (id: string, r: string) =>
+    (reasons.get(id) ?? []).some((x) => x === r && (view === "all" || isOpenCheck(id, x)));
+  const checkCounts = new Map<string, number>();
+  base.forEach((s) =>
+    (reasons.get(s.id) ?? []).forEach((r) => {
+      if (hasCheck(s.id, r)) checkCounts.set(r, (checkCounts.get(r) ?? 0) + 1);
+    })
+  );
+  const checkOptions = CHECK_INFO.flatMap(([chips]) => chips).filter((r) => checkCounts.has(r));
+  const activeCheck = checkCounts.has(checkFilter) ? checkFilter : "";
+  const list = activeCheck ? base.filter((s) => hasCheck(s.id, activeCheck)) : base;
 
   const setFilter = (key: keyof Filters, value: string) => setFilters((f) => ({ ...f, [key]: value }));
   const clearFilter = (key: keyof Filters) => setFilters((f) => ({ ...f, [key]: "" }));
-  const anyFilter = Object.values(effective).some(Boolean) || valueFilters.length > 0;
+  const anyFilter = Object.values(effective).some(Boolean) || valueFilters.length > 0 || !!activeCheck;
   const clearAll = () => {
+    setCheckFilter("");
     setFilters(EMPTY_FILTERS);
     setValueFilters([]);
   };
@@ -467,6 +487,17 @@ export function CompareScreen() {
 
   const filterBar = (
     <div className="filter-bar">
+      {checkOptions.length > 0 && (
+        <FilterChip
+          labelKey="filter_check"
+          lang={lang}
+          options={checkOptions}
+          value={activeCheck}
+          labelOf={(r) => `${t(`chk_${r}`, lang)}${r === activeCheck ? "" : ` (${checkCounts.get(r)})`}`}
+          onSelect={setCheckFilter}
+          onClear={() => setCheckFilter("")}
+        />
+      )}
       <FilterChip labelKey="filter_season" lang={lang} options={opts.season} value={effective.season} onSelect={(v) => setFilter("season", v)} onClear={() => clearFilter("season")} />
       <FilterChip labelKey="filter_currency" lang={lang} options={opts.currency} value={effective.currency} onSelect={(v) => setFilter("currency", v)} onClear={() => clearFilter("currency")} />
       {showExtra && (

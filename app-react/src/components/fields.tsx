@@ -10,6 +10,7 @@
    that workaround is not needed here — these use onChange (React's
    per-keystroke handler) and focus is preserved naturally. */
 
+import { useState } from "react";
 import { useAppStore } from "../store/appStore";
 import { t, opt, type Lang } from "../lib/i18n";
 import type { NumStr } from "../lib/dataModel";
@@ -42,25 +43,43 @@ export function DateField({ path, value }: { path: string; value: string }) {
  *  the value and records the path in meta.unknownFields (see dataModel.ts),
  *  so a blank caused by "doesn't know" can be told apart from a blank that
  *  was never asked. */
-export function NumberField({ path, value, step = "any" }: { path: string; value: NumStr; step?: string }) {
+/** A number as typed: digits, an optional minus and one decimal mark, "." or
+ *  "," (phones in French or Spanish type "0,8"; JB 10.12.26). */
+const NUMBER_TYPED = /^-?\d*[.,]?\d*$/;
+
+export function NumberField({ path, value }: { path: string; value: NumStr; step?: string }) {
   const updateField = useUpdateField();
   const toggleUnknown = useAppStore((s) => s.toggleUnknown);
   const lang = useAppStore((s) => s.currentLang);
   const unknown = useAppStore((s) => !!s.record?.meta.unknownFields?.includes(path));
   const dkLabel = t("dk_label", lang);
+  // What the coach is typing ("0," or "-"), kept until the field is left;
+  // the record always gets a number. type="number" refused the comma.
+  const [draft, setDraft] = useState<string | null>(null);
+  const shown = unknown || value === "" || value == null ? "" : String(value);
   return (
     <span className={`num-wrap${unknown ? " is-unknown" : ""}`}>
       <input
-        type="number"
+        type="text"
         inputMode="decimal"
-        step={step}
+        autoComplete="off"
         className="field field-num"
         data-path={path}
         disabled={unknown}
         placeholder={unknown ? dkLabel : undefined}
-        value={unknown || value === "" || value == null ? "" : value}
+        value={draft ?? shown}
         aria-keyshortcuts="?"
-        onChange={(e) => updateField(path, e.target.value === "" ? "" : parseFloat(e.target.value))}
+        onBlur={() => setDraft(null)}
+        onChange={(e) => {
+          const raw = e.target.value.replace(/\s/g, "");
+          if (!NUMBER_TYPED.test(raw)) return;
+          setDraft(raw);
+          if (raw === "") updateField(path, "");
+          else {
+            const n = parseFloat(raw.replace(",", "."));
+            if (isFinite(n)) updateField(path, n);
+          }
+        }}
         onKeyDown={(e) => {
           // Typing "?" marks the field "doesn't know"; the button below is
           // left out of the Tab order so Tab goes straight cell to cell.

@@ -634,7 +634,7 @@ More/Fewer filters and columns, Labour services fold on tablets, Records
 status and season filters (07.12.26). 0.7.1 = labour check uses % time; Compare: Other cocoa
 income column, fixed decimals per column, Check column one chip + "+n"
 (click opens all), "What the checks mean" box, names without underline
-(07.12.26). 0.8.0 = confirmed checks (formatVersion 5, below-official price confirmed with a note → compliance flag), Mark as complete runs the step's checks with plain messages (en/fr/es), IMS area check, Compare Check filter, check chips with icons and two levels, household / hired cocoa days columns (09.12.26).
+(07.12.26). 0.8.0 = confirmed checks (formatVersion 5, below-official price confirmed with a note → compliance flag), Mark as complete runs the step's checks with plain messages (en/fr/es), IMS area check, Compare Check filter, check chips with icons and two levels, household / hired cocoa days columns (09.12.26). 0.8.1 = number fields accept a comma as decimal mark (type=number refused "0,8" on French/Spanish phones); % of time on farm work typed as 0-100, stored as 0-1, with a warning below 1 or above 100 (10.12.26).
 
 `git add -A` matters: Vite fingerprints filenames, so every build *deletes*
 the previous `assets/index-*.js` and adds a new one. A plain `git add docs`

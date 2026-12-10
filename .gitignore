@@ -10,3 +10,12 @@ analysis/test-data/*.json
 analysis/tools/_lib/
 raw_export/
 .Rhistory
+
+# Claude Code tools and project notes: kept on the laptop, not in the
+# (public) repository (JB 10.12.26)
+.claude/skills/
+.claude/agents/
+.agents/
+agent/
+skills-lock.json
+CLAUDE.md

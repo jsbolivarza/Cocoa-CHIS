@@ -24,11 +24,18 @@ import { CheckChip } from "./CheckChip";
 
 /** Scrolls to a number field by its record path and puts the cursor in it. */
 function goToField(path: string) {
-  const el = document.querySelector<HTMLInputElement>(`[data-path="${CSS.escape(path)}"]`);
+  const el = document.querySelector<HTMLInputElement | HTMLSelectElement>(`[data-path="${CSS.escape(path)}"]`);
   if (!el) return;
   el.scrollIntoView({ behavior: "smooth", block: "center" });
   if (!el.disabled) el.focus({ preventScroll: true });
 }
+
+/** The field a check points to, when it is one fixed field. */
+const FIELD_OF: Partial<Record<CheckReason, string>> = {
+  ims_sum: "profile.cocoaAreaIms",
+  no_food: "expenditures.food.q1",
+  sales_volume: "profile.cocoaVolumeSoldCoop",
+};
 
 /** On Profile the labour check is one line pointing to the Labour step, where
  *  the months are listed (JB 09.12.26): Profile holds only the members. */
@@ -51,7 +58,11 @@ function LabourOnProfile({ lang, onGo }: { lang: Lang; onGo: () => void }) {
 function IssueRow({ issue, record, lang, onConfirm }: { issue: StepIssue; record: HouseholdRecord; lang: Lang; onConfirm: (r: CheckReason) => void }) {
   const below = issue.reason === "below_official" ? belowOfficialRows(record) : [];
   const ims = issue.reason === "area_ims" ? imsComparisons(record).find((c) => c.over) : undefined;
-  const firstPath = below.length ? `revenues.cocoaSales.${below[0].idx}.price` : ims ? ims.path : issue.unknownPaths?.[0];
+  const firstPath = below.length
+    ? `revenues.cocoaSales.${below[0].idx}.price`
+    : ims
+      ? ims.path
+      : (issue.unknownPaths?.[0] ?? issue.blankPaths?.[0] ?? FIELD_OF[issue.reason]);
   const m = checkMessage(issue, record, lang);
   return (
     <li className="step-check">

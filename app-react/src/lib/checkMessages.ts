@@ -10,6 +10,7 @@ import { labourProblems, peerMedian, type StepIssue } from "./checks";
 import { belowOfficialRows } from "./checkConfirm";
 import { currencyCode } from "./officialPrices";
 import { imsComparisons } from "./imsArea";
+import { blankFields, imsCocoaOverFarm, missingCostParts, salesVolumeProblems, sharecropProblems } from "./entryChecks";
 
 export interface CheckMessage {
   /** What looks wrong, with the household's figures. */
@@ -29,6 +30,11 @@ function num(n: number): string {
   if (!isFinite(n)) return "–";
   const a = Math.abs(n);
   return n.toLocaleString(undefined, { maximumFractionDigits: a >= 100 ? 0 : a >= 10 ? 1 : 2 });
+}
+
+/** The step a blank-answers issue belongs to, from its first path. */
+function tabOf(issue: StepIssue): string {
+  return issue.blankPaths?.[0]?.split(".")[0] ?? "";
 }
 
 function units(rec: HouseholdRecord, lang: Lang) {
@@ -103,6 +109,41 @@ export function checkMessage(issue: StepIssue, rec: HouseholdRecord, lang: Lang)
               return tx("msg_labour_no_family_days", { workers: p.workers });
           }
         })
+      );
+    case "blanks":
+      return msg(
+        tx("msg_blanks"),
+        tx("msg_blanks_todo"),
+        blankFields(rec, tabOf(issue)).map((b) =>
+          b.row ? tx("msg_blanks_row", { heading: t(b.heading, lang), row: b.row, cols: b.cols.map((c) => t(c, lang)).join(", ") }) : t(b.heading, lang)
+        )
+      );
+    case "cocoa_costs":
+      return msg(tx("msg_cocoa_costs"), tx("msg_cocoa_costs_todo"), missingCostParts(rec).map((k) => t(k, lang)));
+    case "no_members":
+    case "no_food":
+      return msg(tx(`msg_${issue.reason}`), tx(`msg_${issue.reason}_todo`));
+    case "ims_sum": {
+      const o = imsCocoaOverFarm(rec);
+      return msg(tx("msg_ims_sum", { cocoa: num(o?.cocoa ?? NaN), farm: num(o?.farm ?? NaN) }), tx("msg_ims_sum_todo"));
+    }
+    case "sharecrop":
+      return msg(
+        tx("msg_sharecrop"),
+        tx("msg_sharecrop_todo"),
+        sharecropProblems(rec).map((p) =>
+          p.kind === "area_no_payment" ? tx("msg_sharecrop_area_no_payment", { size: num(p.area) }) : tx("msg_sharecrop_payment_no_area", { paid: num(p.paid) })
+        )
+      );
+    case "sales_volume":
+      return msg(
+        tx("msg_sales_volume"),
+        tx("msg_sales_volume_todo"),
+        salesVolumeProblems(rec).map((p) =>
+          p.kind === "coop_over_sold"
+            ? tx("msg_sales_volume_coop_over_sold", { coop: num(p.coop), sold: num(p.sold) })
+            : tx("msg_sales_volume_sold_over_produced", { sold: num(p.sold), produced: num(p.produced) })
+        )
       );
     case "unknowns":
       return msg(tx("msg_unknowns", { n: issue.unknownPaths?.length ?? 0 }), tx("msg_unknowns_todo"));

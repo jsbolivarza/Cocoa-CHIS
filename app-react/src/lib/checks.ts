@@ -13,6 +13,7 @@ import { syncConfigured, syncStatus } from "./sync";
 import { calcProfile, num } from "./calc";
 import { belowOfficialMonths, validConfirmations } from "./checkConfirm";
 import { imsComparisons } from "./imsArea";
+import { blankFields, foodSpending, imsCocoaOverFarm, missingCostParts, salesVolumeProblems, sharecropProblems } from "./entryChecks";
 
 /** Reasons about how the record was captured: shown as chips, but they don't
  *  put a household on the Needs checking list (JB 07.12.26: with real data
@@ -22,14 +23,16 @@ export const PROCESS_REASONS: ReadonlySet<CheckReason> = new Set<CheckReason>(["
 export type CheckReason =
   | "incomplete" | "not_uploaded" | "unknowns"
   | "no_area" | "area_ims" | "no_sales" | "below_official" | "farm_loss" | "loss" | "labour"
-  | "yield" | "price" | "cost";
+  | "yield" | "price" | "cost"
+  // From the LIRP 2025-26 data check (entryChecks.ts, JB 10.12.26).
+  | "blanks" | "cocoa_costs" | "no_members" | "no_food" | "ims_sum" | "sharecrop" | "sales_volume";
 
 /** Data to correct: red chip with "!" (JB 09.12.26). Every
  *  other check is amber "check with farmer". */
-export const SEVERE_CHECKS = new Set<CheckReason>(["labour", "no_area", "no_sales"]);
+export const SEVERE_CHECKS = new Set<CheckReason>(["labour", "no_area", "no_sales", "cocoa_costs", "no_members", "no_food", "ims_sum"]);
 
 /** Values to check with the farmer: amber chip. */
-const FARMER_CHECKS = new Set<CheckReason>(["loss", "farm_loss", "yield", "price", "cost", "area_ims", "below_official"]);
+const FARMER_CHECKS = new Set<CheckReason>(["loss", "farm_loss", "yield", "price", "cost", "area_ims", "below_official", "blanks", "sharecrop", "sales_volume"]);
 
 /** Chip level: data to correct, check with farmer, confirmed, or a process chip. */
 export type CheckLevel = "fix" | "farmer" | "done" | "plain";
@@ -42,8 +45,10 @@ export function checkLevel(reason: CheckReason, confirmed?: { note: string }): C
 /** Rows of the "What the checks mean" box: chips and their explanation. */
 export const CHECK_INFO: [CheckReason[], string][] = [
   [["loss", "farm_loss"], "chk_help_loss"],
-  [["no_area", "no_sales"], "chk_help_missing"],
-  [["area_ims"], "chk_help_area_ims"],
+  [["no_area", "no_sales", "cocoa_costs", "no_members", "no_food"], "chk_help_missing"],
+  [["blanks"], "chk_help_blanks"],
+  [["area_ims", "ims_sum"], "chk_help_area_ims"],
+  [["sharecrop", "sales_volume"], "chk_help_linked"],
   [["below_official"], "chk_help_official"],
   [["yield", "price", "cost"], "chk_help_unusual"],
   [["labour"], "chk_help_labour"],
@@ -67,9 +72,21 @@ function recordChecks(rec: HouseholdRecord, s: CompareSummary): CheckReason[] {
   if (imsComparisons(rec).some((c) => c.over)) r.push("area_ims");
   if (belowOfficialMonths(rec).length) r.push("below_official");
   if (revenuesDone && isFinite(s.netFarm) && s.netFarm < 0) r.push("farm_loss");
-  if (labourProblems(rec).length) r.push("labour");
+  const labour = labourProblems(rec);
+  if (labour.length) r.push("labour");
+  if (BLANK_TABS.some((tab) => done.includes(tab) && blankFields(rec, tab).length)) r.push("blanks");
+  if (done.includes("costs") && missingCostParts(rec).length) r.push("cocoa_costs");
+  // Household days without members is already the labour check.
+  if (profileDone && calcProfile(rec.profile).workingCount === 0 && !labour.some((p) => p.kind === "no_workers")) r.push("no_members");
+  if (done.includes("expenditures") && !(foodSpending(rec) > 0)) r.push("no_food");
+  if (imsCocoaOverFarm(rec)) r.push("ims_sum");
+  if (done.includes("costs") && sharecropProblems(rec).length) r.push("sharecrop");
+  if (revenuesDone && salesVolumeProblems(rec).length) r.push("sales_volume");
   return r;
 }
+
+/** Steps whose blank answers are checked (entryChecks.ts). */
+const BLANK_TABS = ["profile", "revenues", "costs"];
 
 /** One reason the labour days don't add up, for the step-check message. */
 export type LabourProblem =
@@ -197,10 +214,11 @@ export function usePendingUploads(records: Record<string, HouseholdRecord>): Set
    Compare, each on the step where its values are entered. A warning, not a
    lock: the coach corrects the data or marks the step complete anyway. */
 const STEP_CHECKS: Record<string, CheckReason[]> = {
-  profile: ["no_area", "area_ims", "labour"],
-  revenues: ["no_sales", "below_official", "price", "yield", "farm_loss"],
-  costs: ["loss", "cost"],
+  profile: ["no_area", "no_members", "area_ims", "ims_sum", "labour"],
+  revenues: ["no_sales", "sales_volume", "below_official", "price", "yield", "farm_loss"],
+  costs: ["cocoa_costs", "sharecrop", "loss", "cost"],
   labour: ["labour"],
+  expenditures: ["no_food"],
 };
 
 export interface StepIssue {
@@ -211,6 +229,8 @@ export interface StepIssue {
   summary: CompareSummary;
   /** Answers marked "doesn't know" on this step (reason "unknowns"). */
   unknownPaths?: string[];
+  /** Blank answers on this step (reason "blanks"), first path per row. */
+  blankPaths?: string[];
 }
 
 /** What to check on a step before it is marked complete. Runs as if the step
@@ -252,7 +272,10 @@ function issuesWith(tab: string, rec: HouseholdRecord, records: Record<string, H
   const summary = compareSummary(asDone);
   const summaries = [...others, summary];
   const found = checkReasons(summaries, all, null).get(rec.meta.id) ?? [];
-  const out: StepIssue[] = found.filter((r) => own.includes(r) && !confirmed.has(r)).map((reason) => ({ reason, summaries, summary }));
+  const out: StepIssue[] = found.filter((r) => r !== "blanks" && own.includes(r) && !confirmed.has(r)).map((reason) => ({ reason, summaries, summary }));
+  // Blanks are listed for this step only, not for every completed step.
+  const blanks = blankFields(rec, tab);
+  if (blanks.length) out.push({ reason: "blanks", summaries, summary, blankPaths: blanks.map((b) => b.path) });
   const unknownPaths = (rec.meta.unknownFields ?? []).filter((p) => p.startsWith(tab + "."));
   if (unknownPaths.length) out.push({ reason: "unknowns", summaries, summary, unknownPaths });
   return out;

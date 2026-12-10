@@ -43,9 +43,11 @@ export function DateField({ path, value }: { path: string; value: string }) {
  *  the value and records the path in meta.unknownFields (see dataModel.ts),
  *  so a blank caused by "doesn't know" can be told apart from a blank that
  *  was never asked. */
-/** A number as typed: digits, an optional minus and one decimal mark, "." or
+/** A number as typed: digits and one decimal mark, "." or
  *  "," (phones in French or Spanish type "0,8"; JB 10.12.26). */
-const NUMBER_TYPED = /^-?\d*[.,]?\d*$/;
+// No minus (JB 10.12.26): no answer in the record can be negative (areas,
+// volumes, prices, costs, days, counts); the LIRP 2025-26 workbooks had 38.
+const NUMBER_TYPED = /^\d*[.,]?\d*$/;
 
 /** percent: the record holds a share (0.8), the coach types and sees 80
  *  (JB 10.12.26: 0,8 was read as 0.8 days, not 80 %). */
@@ -55,7 +57,7 @@ export function NumberField({ path, value, percent }: { path: string; value: Num
   const lang = useAppStore((s) => s.currentLang);
   const unknown = useAppStore((s) => !!s.record?.meta.unknownFields?.includes(path));
   const dkLabel = t("dk_label", lang);
-  // What the coach is typing ("0," or "-"), kept until the field is left;
+  // What the coach is typing ("0,"), kept until the field is left;
   // the record always gets a number. type="number" refused the comma.
   const [draft, setDraft] = useState<string | null>(null);
   const shown =
@@ -141,6 +143,7 @@ export function SelectField({ path, value, lang, optionsKey, staticOptions, wrap
   const select = (
     <select
       className={`field field-select${wrap ? " select-overlay" : ""}`}
+      data-path={path}
       value={value ?? ""}
       onChange={(e) => updateField(path, e.target.value)}
     >

@@ -21,6 +21,8 @@ export interface TableColumn {
   step?: string;
   min?: number;
   max?: number;
+  /** Stored as a share (0 to 1), typed and shown as a percentage (0 to 100). */
+  percent?: boolean;
 }
 
 export interface TableSchema {
@@ -60,7 +62,7 @@ export const TABLE_SCHEMAS: Record<string, TableSchema> = {
       { key: "gender", type: "select", optionsKey: null, staticOptions: ["gender_m", "gender_f"], labelKey: "col_gender" },
       { key: "occupation", type: "select", optionsKey: "occupation_working", labelKey: "col_occupation" },
       { key: "otherOccupation", type: "text", labelKey: "col_other_occupation", optional: true },
-      { key: "pctTime", type: "number", labelKey: "col_pct_time", step: "0.05", min: 0, max: 1 },
+      { key: "pctTime", type: "number", labelKey: "col_pct_time", step: "0.05", min: 0, max: 1, percent: true },
     ],
   },
   householdNotWorking: {

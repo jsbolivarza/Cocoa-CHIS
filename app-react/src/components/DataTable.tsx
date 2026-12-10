@@ -28,7 +28,7 @@ function ColField({ basePath, col, row, lang }: { basePath: string; col: TableCo
     );
   }
   if (col.type === "number") {
-    return <NumberField path={path} value={(value as number | "") ?? ""} step={col.step} />;
+    return <NumberField path={path} value={(value as number | "") ?? ""} step={col.step} percent={col.percent} />;
   }
   return <TextField path={path} value={String(value ?? "")} />;
 }

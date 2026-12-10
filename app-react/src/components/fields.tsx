@@ -47,7 +47,9 @@ export function DateField({ path, value }: { path: string; value: string }) {
  *  "," (phones in French or Spanish type "0,8"; JB 10.12.26). */
 const NUMBER_TYPED = /^-?\d*[.,]?\d*$/;
 
-export function NumberField({ path, value }: { path: string; value: NumStr; step?: string }) {
+/** percent: the record holds a share (0.8), the coach types and sees 80
+ *  (JB 10.12.26: 0,8 was read as 0.8 days, not 80 %). */
+export function NumberField({ path, value, percent }: { path: string; value: NumStr; step?: string; percent?: boolean }) {
   const updateField = useUpdateField();
   const toggleUnknown = useAppStore((s) => s.toggleUnknown);
   const lang = useAppStore((s) => s.currentLang);
@@ -56,7 +58,8 @@ export function NumberField({ path, value }: { path: string; value: NumStr; step
   // What the coach is typing ("0," or "-"), kept until the field is left;
   // the record always gets a number. type="number" refused the comma.
   const [draft, setDraft] = useState<string | null>(null);
-  const shown = unknown || value === "" || value == null ? "" : String(value);
+  const shown =
+    unknown || value === "" || value == null ? "" : String(percent ? Math.round(Number(value) * 100 * 1e6) / 1e6 : value);
   return (
     <span className={`num-wrap${unknown ? " is-unknown" : ""}`}>
       <input
@@ -77,7 +80,7 @@ export function NumberField({ path, value }: { path: string; value: NumStr; step
           if (raw === "") updateField(path, "");
           else {
             const n = parseFloat(raw.replace(",", "."));
-            if (isFinite(n)) updateField(path, n);
+            if (isFinite(n)) updateField(path, percent ? n / 100 : n);
           }
         }}
         onKeyDown={(e) => {

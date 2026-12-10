@@ -85,6 +85,11 @@ export function ProfileTab() {
   if (!record) return null;
   const p = record.profile;
   const res = calcProfile(p);
+  // % of time typed as a share (0,8 = 0.8 %) or above 100 (JB 10.12.26).
+  const oddPct = (p.householdWorking || [])
+    .map((r, i) => ({ r, i }))
+    .filter(({ r }) => r.pctTime !== "" && r.pctTime != null && (Number(r.pctTime) > 1 || (Number(r.pctTime) > 0 && Number(r.pctTime) < 0.01)))
+    .map(({ r, i }) => r.name || t("pct_time_member", lang).replace("{n}", String(i + 1)));
   const area = record.meta.areaUnit;
   const ims = imsComparisons(record);
   const duplicate = findPotentialDuplicate(records, record);
@@ -288,6 +293,11 @@ export function ProfileTab() {
       <h4>{t("hh_working_heading", lang)}</h4>
       <p className="section-help">{t("hh_working_help", lang)}</p>
       <DataTable schemaKey="householdWorking" arrPath="profile.householdWorking" />
+      {oddPct.length > 0 && (
+        <p className="field-hint field-warn" role="status">
+          {t("pct_time_check", lang).replace("{names}", oddPct.join(", "))}
+        </p>
+      )}
 
       <h4>{t("hh_not_working_heading", lang)}</h4>
       <DataTable schemaKey="householdNotWorking" arrPath="profile.householdNotWorking" />

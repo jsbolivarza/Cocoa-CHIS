@@ -554,6 +554,8 @@ export const STR: Record<string, StrEntry> = {
   col_contributes_income: { en: "Contributes to household income?", fr: "Contribue au revenu du ménage ?", es: "¿Contribuye al ingreso del hogar?" },
   hh_total_members: { en: "Total number of household members", fr: "Nombre total de membres du ménage", es: "Número total de miembros del hogar" },
   hh_working_age: { en: "Total number of working-age adults in the household", fr: "Nombre total d'adultes en âge de travailler dans le ménage", es: "Número total de adultos en edad de trabajar en el hogar" },
+  pct_time_check: { en: "Check the % of time for {names}: enter a value from 0 to 100, for example 80 for 80 %.", fr: "Vérifiez le % du temps pour {names} : saisissez une valeur de 0 à 100, par exemple 80 pour 80 %.", es: "Revise el % del tiempo de {names}: registre un valor de 0 a 100, por ejemplo 80 para 80 %." },
+  pct_time_member: { en: "member {n}", fr: "membre {n}", es: "miembro {n}" },
   working_age_hint: { en: "Working age is considered 18-65 years old.", fr: "L'âge de travailler est considéré entre 18 et 65 ans.", es: "La edad de trabajar se considera entre 18 y 65 años." },
 
   // ---------------- REVENUES ----------------
